@@ -1,17 +1,7 @@
+import { crearApp } from "./app.js";
 
-import express from "express";
-
-const app = express();
-const PORT = 3000;
-
-app.use(express.json());
-
-app.get("/api/health", (_req, res) => {
-  res.status(200).json({
-    estado: "ok",
-    mensaje: "API de SeñaCasa funcionando correctamente"
-  });
-});
+const app = crearApp();
+const PORT = Number(process.env.PORT) || 3000;
 
 app.listen(PORT, () => {
   console.log(
