@@ -28,9 +28,7 @@ export function LayoutApp() {
                   onClick={() => setMenuAbierto(false)}
                   className={({ isActive }) =>
                     `flex items-center gap-3 rounded-xl px-3 py-2.5 font-semibold ${
-                      isActive
-                        ? 'bg-marca-100 text-marca-700'
-                        : 'text-slate-600 hover:bg-slate-100'
+                      isActive ? 'bg-marca-100 text-marca-700' : 'text-slate-600 hover:bg-slate-100'
                     }`
                   }
                 >

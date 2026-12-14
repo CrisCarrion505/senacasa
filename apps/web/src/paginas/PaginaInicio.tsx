@@ -72,9 +72,7 @@ export function PaginaInicio() {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-16">
-        <h2 className="text-center text-2xl font-extrabold text-marca-900">
-          ¿Cómo funciona?
-        </h2>
+        <h2 className="text-center text-2xl font-extrabold text-marca-900">¿Cómo funciona?</h2>
         <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {BENEFICIOS.map((beneficio) => (
             <li
