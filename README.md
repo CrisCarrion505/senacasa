@@ -36,26 +36,32 @@ senacasa/
    cd senacasa
    ```
 
-2. Construye y levanta los contenedores (`db`, `api` y `nginx`):
+2. Crea tu archivo de variables a partir del ejemplo (solo la primera vez):
+   ```bash
+   cp .env.example .env    # en PowerShell: copy .env.example .env
+   ```
+   `docker-compose.yml` no trae contraseñas por defecto: las toma de `.env`, que no se sube al repositorio.
+
+3. Construye y levanta los contenedores (`db`, `api` y `nginx`):
    ```bash
    docker compose up --build -d
    ```
 
    Al iniciar, la API aplica sola las migraciones pendientes de Prisma (`prisma migrate deploy`).
 
-3. Verifica que todo esté funcionando:
+4. Verifica que todo esté funcionando:
    - **Frontend (SPA servida por Nginx):** http://localhost:8080
    - **API a través del proxy de Nginx:** http://localhost:8080/api/health
      (responde `"baseDatos": "conectada"` cuando la API llega a PostgreSQL)
-   - **PostgreSQL:** `localhost:5432`, usuario `senacasa`, contraseña `senacasa`, base `senacasa`
-     (cámbialos con las variables `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` y `DB_PORT`)
+   - **PostgreSQL:** `localhost:5432`, con el usuario, la contraseña y la base que definiste en `.env`
+     (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` y `DB_PORT`)
 
    > Si deseas exponer Nginx en otro puerto (por ejemplo el `80`), define la variable `APP_PORT`:
    > ```bash
    > APP_PORT=80 docker compose up --build -d
    > ```
 
-4. Comandos útiles de Docker Compose:
+5. Comandos útiles de Docker Compose:
    ```bash
    # Ver estado de los servicios
    docker compose ps

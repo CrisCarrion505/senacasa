@@ -4,7 +4,8 @@ services:
     container_name: senacasa-db
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-senacasa}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-senacasa}
+      # Sin valor por defecto: se toma del archivo .env (copia de .env.example)
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD. Copia .env.example como .env}
       POSTGRES_DB: ${POSTGRES_DB:-senacasa}
     ports:
       # Expuesto en tu equipo para usar Prisma (migraciones y Studio) fuera de Docker
@@ -28,7 +29,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
-      DATABASE_URL: postgresql://${POSTGRES_USER:-senacasa}:${POSTGRES_PASSWORD:-senacasa}@db:5432/${POSTGRES_DB:-senacasa}?schema=public
+      DATABASE_URL: postgresql://${POSTGRES_USER:-senacasa}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-senacasa}?schema=public
     expose:
       - "3000"
     depends_on:
