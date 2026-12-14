@@ -78,7 +78,10 @@ export function crearRutasGrupos(servicio: GrupoServicio): Router {
 
   router.delete("/:id/familias/:familiaId", async (req, res) => {
     try {
-      const grupo = await servicio.quitarFamilia(req.params.id, req.params.familiaId);
+      const grupo = await servicio.quitarFamilia(
+        req.params.id,
+        req.params.familiaId
+      );
       res.status(200).json(grupo);
     } catch (error) {
       manejarErrorHttp(error, res);

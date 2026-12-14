@@ -41,19 +41,29 @@ describe("Modelo de dominio Grupo", () => {
   });
 
   it("Debe rechazar id vacío, nombre vacío o muy largo, descripción muy larga y docente vacío", () => {
-    expect(() => crearEntidadGrupo("   ", { nombre: "Grupo A" })).toThrow(ErrorDominioGrupo);
-    expect(() => crearEntidadGrupo("grp-1", { nombre: "   " })).toThrow(ErrorDominioGrupo);
+    expect(() => crearEntidadGrupo("   ", { nombre: "Grupo A" })).toThrow(
+      ErrorDominioGrupo
+    );
+    expect(() => crearEntidadGrupo("grp-1", { nombre: "   " })).toThrow(
+      ErrorDominioGrupo
+    );
     expect(() =>
       crearEntidadGrupo("grp-1", { nombre: "a".repeat(101) })
     ).toThrow(ErrorDominioGrupo);
     expect(() =>
-      crearEntidadGrupo("grp-1", { nombre: "Grupo A", descripcion: "d".repeat(501) })
+      crearEntidadGrupo("grp-1", {
+        nombre: "Grupo A",
+        descripcion: "d".repeat(501)
+      })
     ).toThrow(ErrorDominioGrupo);
     expect(() =>
       crearEntidadGrupo("grp-1", { nombre: "Grupo A", docenteId: "   " })
     ).toThrow(ErrorDominioGrupo);
     expect(() =>
-      crearEntidadGrupo("grp-1", { nombre: "Grupo A", familiasIds: ["fam-1", "  "] })
+      crearEntidadGrupo("grp-1", {
+        nombre: "Grupo A",
+        familiasIds: ["fam-1", "  "]
+      })
     ).toThrow(ErrorDominioGrupo);
   });
 
@@ -61,11 +71,17 @@ describe("Modelo de dominio Grupo", () => {
     const inicial = crearEntidadGrupo("grp-1", { nombre: "Grupo A" });
     const fechaCambio = new Date("2026-04-13T12:00:00.000Z");
 
-    const actualizado = asignarDocenteAGrupo(inicial, "  doc-99  ", fechaCambio);
+    const actualizado = asignarDocenteAGrupo(
+      inicial,
+      "  doc-99  ",
+      fechaCambio
+    );
 
     expect(actualizado.docenteId).toBe("doc-99");
     expect(actualizado.actualizadoEn).toBe("2026-04-13T12:00:00.000Z");
-    expect(() => asignarDocenteAGrupo(inicial, "   ")).toThrow(ErrorDominioGrupo);
+    expect(() => asignarDocenteAGrupo(inicial, "   ")).toThrow(
+      ErrorDominioGrupo
+    );
   });
 
   it("Debe asignar familias nuevas sin duplicar las existentes", () => {
@@ -74,7 +90,11 @@ describe("Modelo de dominio Grupo", () => {
       familiasIds: ["fam-1"]
     });
 
-    const actualizado = asignarFamiliasAGrupo(inicial, ["fam-1", "fam-2", "fam-3"]);
+    const actualizado = asignarFamiliasAGrupo(inicial, [
+      "fam-1",
+      "fam-2",
+      "fam-3"
+    ]);
 
     expect(actualizado.familiasIds).toEqual(["fam-1", "fam-2", "fam-3"]);
     expect(() => asignarFamiliasAGrupo(inicial, [])).toThrow(ErrorDominioGrupo);
@@ -89,7 +109,11 @@ describe("Modelo de dominio Grupo", () => {
     const actualizado = quitarFamiliaDeGrupo(inicial, "fam-1");
 
     expect(actualizado.familiasIds).toEqual(["fam-2"]);
-    expect(() => quitarFamiliaDeGrupo(actualizado, "fam-99")).toThrow(ErrorDominioGrupo);
-    expect(() => quitarFamiliaDeGrupo(actualizado, "   ")).toThrow(ErrorDominioGrupo);
+    expect(() => quitarFamiliaDeGrupo(actualizado, "fam-99")).toThrow(
+      ErrorDominioGrupo
+    );
+    expect(() => quitarFamiliaDeGrupo(actualizado, "   ")).toThrow(
+      ErrorDominioGrupo
+    );
   });
 });
