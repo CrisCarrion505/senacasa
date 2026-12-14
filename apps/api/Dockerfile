@@ -6,10 +6,10 @@ RUN apk add --no-cache openssl
 
 WORKDIR /app
 
-# El esquema de Prisma va antes de npm ci porque postinstall genera el cliente
+# --ignore-scripts evita ejecutar scripts de instalación de terceros; npm run build ejecuta prisma generate
 COPY package.json package-lock.json prisma.config.ts ./
 COPY prisma ./prisma
-RUN npm ci
+RUN npm ci --ignore-scripts
 
 COPY tsconfig.json ./
 COPY src ./src
@@ -28,9 +28,12 @@ ENV PORT=3000
 # prisma (CLI) es dependencia de producción: se usa para aplicar las migraciones al iniciar
 COPY package.json package-lock.json prisma.config.ts ./
 COPY prisma ./prisma
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev --ignore-scripts
 
 COPY --from=builder /app/dist ./dist
+RUN chown -R node:node /app
+
+USER node
 
 EXPOSE 3000
 

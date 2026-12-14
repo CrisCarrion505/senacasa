@@ -4,7 +4,7 @@ export type RolCuenta = (typeof ROLES_CUENTA)[number];
 
 export const LARGO_MAXIMO_NOMBRE = 100;
 export const LARGO_MAXIMO_CORREO = 254;
-export const PATRON_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const PATRON_CORREO = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 
 /** Forma pública de una cuenta expuesta por la API (nunca incluye el hash). */
 export interface Cuenta {
