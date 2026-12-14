@@ -12,8 +12,8 @@ RUN npm run build
 # Etapa 2: Nginx sin privilegios de root sirviendo la SPA y redirigiendo /api al backend
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS production
 
-COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=builder --chown=nginx:nginx /app/dist /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /app/dist /usr/share/nginx/html
 
 USER nginx
 
