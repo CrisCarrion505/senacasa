@@ -7,12 +7,14 @@ Plataforma web gamificada para el aprendizaje de Lengua de Señas.
 ```text
 senacasa/
 ├── apps/
-│   ├── api/                # Backend (Node.js, TypeScript, Express, Zod, Vitest)
+│   ├── api/                # Backend (Node.js, TypeScript, Express, Zod, Prisma, Vitest)
+│   │   ├── prisma/         # Esquema (schema.prisma) y migraciones de la base de datos
+│   │   ├── prisma.config.ts
 │   │   └── Dockerfile
 │   └── web/                # Frontend SPA (React, TypeScript, Vite)
 │       ├── Dockerfile
 │       └── nginx.conf      # Sirve la SPA y redirige /api/* al backend
-├── docker-compose.yml      # Orquestación de api + nginx
+├── docker-compose.yml      # Orquestación de db (PostgreSQL) + api + nginx
 └── README.md
 ```
 
@@ -34,21 +36,32 @@ senacasa/
    cd senacasa
    ```
 
-2. Construye y levanta los contenedores (`api` y `nginx`):
+2. Crea tu archivo de variables a partir del ejemplo (solo la primera vez):
+   ```bash
+   cp .env.example .env    # en PowerShell: copy .env.example .env
+   ```
+   `docker-compose.yml` no trae contraseñas por defecto: las toma de `.env`, que no se sube al repositorio.
+
+3. Construye y levanta los contenedores (`db`, `api` y `nginx`):
    ```bash
    docker compose up --build -d
    ```
 
-3. Verifica que todo esté funcionando:
+   Al iniciar, la API aplica sola las migraciones pendientes de Prisma (`prisma migrate deploy`).
+
+4. Verifica que todo esté funcionando:
    - **Frontend (SPA servida por Nginx):** http://localhost:8080
    - **API a través del proxy de Nginx:** http://localhost:8080/api/health
+     (responde `"baseDatos": "conectada"` cuando la API llega a PostgreSQL)
+   - **PostgreSQL:** `localhost:5432`, con el usuario, la contraseña y la base que definiste en `.env`
+     (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` y `DB_PORT`)
 
    > Si deseas exponer Nginx en otro puerto (por ejemplo el `80`), define la variable `APP_PORT`:
    > ```bash
    > APP_PORT=80 docker compose up --build -d
    > ```
 
-4. Comandos útiles de Docker Compose:
+5. Comandos útiles de Docker Compose:
    ```bash
    # Ver estado de los servicios
    docker compose ps
@@ -64,11 +77,20 @@ senacasa/
 
 ## Instalación y ejecución local (desarrollo)
 
-### 1. Backend (`apps/api`)
+### 1. Base de datos
+
+Levanta solo PostgreSQL con Docker:
+```bash
+docker compose up -d db
+```
+
+### 2. Backend (`apps/api`)
 
 ```bash
 cd apps/api
-npm install
+cp .env.example .env    # en PowerShell: copy .env.example .env
+npm install             # también genera el cliente de Prisma
+npm run db:deploy       # aplica las migraciones a la base de datos
 npm run dev
 ```
 
@@ -78,11 +100,14 @@ Scripts disponibles en `apps/api`:
 ```bash
 npm test                # Ejecuta las pruebas con Vitest
 npm run test:coverage   # Ejecuta pruebas y reporte de cobertura (mínimo 70%)
-npm run build           # Compila TypeScript en dist/
+npm run build           # Genera el cliente de Prisma y compila TypeScript en dist/
 npm start               # Ejecuta el build compilado
+npm run db:migrate      # Crea una migración nueva tras cambiar prisma/schema.prisma
+npm run db:deploy       # Aplica las migraciones pendientes
+npm run db:studio       # Abre Prisma Studio para ver los datos
 ```
 
-### 2. Frontend (`apps/web`)
+### 3. Frontend (`apps/web`)
 
 En otra terminal:
 ```bash
