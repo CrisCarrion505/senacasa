@@ -36,8 +36,9 @@ jobs:
           cache: npm
           cache-dependency-path: apps/api/package-lock.json
 
+      # --ignore-scripts: no ejecuta scripts de instalación de terceros (regla de seguridad de SonarCloud)
       - name: Instalar dependencias
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: ESLint
         run: npm run lint
@@ -68,8 +69,9 @@ jobs:
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
 
+      # --ignore-scripts: no ejecuta scripts de instalación de terceros (regla de seguridad de SonarCloud)
       - name: Instalar dependencias
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: ESLint
         run: npm run lint
