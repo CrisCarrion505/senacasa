@@ -53,7 +53,8 @@ export function LayoutApp() {
         </nav>
       </aside>
 
-      <div className="flex min-h-screen flex-col">
+      {/* min-w-0: evita que una tabla ancha estire la columna y desborde la página */}
+      <div className="flex min-h-screen min-w-0 flex-col">
         {/* Barra superior */}
         <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
           <div className="flex items-center gap-3">
