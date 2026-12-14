@@ -43,32 +43,46 @@ describe("API HTTP /api/grupos", () => {
     expect(grupoCreado.nombre).toBe("Grupo Piloto");
     expect(grupoCreado.docenteId).toBeNull();
 
-    const resDocente = await fetch(`${baseUrl}/api/grupos/${grupoCreado.id}/docente`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ docenteId: "doc-7" })
-    });
+    const resDocente = await fetch(
+      `${baseUrl}/api/grupos/${grupoCreado.id}/docente`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ docenteId: "doc-7" })
+      }
+    );
     expect(resDocente.status).toBe(200);
-    const conDocente = (await resDocente.json()) as { docenteId: string | null };
+    const conDocente = (await resDocente.json()) as {
+      docenteId: string | null;
+    };
     expect(conDocente.docenteId).toBe("doc-7");
 
-    const resFamilias = await fetch(`${baseUrl}/api/grupos/${grupoCreado.id}/familias`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ familiasIds: ["fam-1", "fam-2"] })
-    });
+    const resFamilias = await fetch(
+      `${baseUrl}/api/grupos/${grupoCreado.id}/familias`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ familiasIds: ["fam-1", "fam-2"] })
+      }
+    );
     expect(resFamilias.status).toBe(200);
     const conFamilias = (await resFamilias.json()) as { familiasIds: string[] };
     expect(conFamilias.familiasIds).toEqual(["fam-1", "fam-2"]);
 
     const resListar = await fetch(`${baseUrl}/api/grupos`);
     expect(resListar.status).toBe(200);
-    const listado = (await resListar.json()) as { total: number; grupos: unknown[] };
+    const listado = (await resListar.json()) as {
+      total: number;
+      grupos: unknown[];
+    };
     expect(listado.total).toBe(1);
 
-    const resQuitar = await fetch(`${baseUrl}/api/grupos/${grupoCreado.id}/familias/fam-1`, {
-      method: "DELETE"
-    });
+    const resQuitar = await fetch(
+      `${baseUrl}/api/grupos/${grupoCreado.id}/familias/fam-1`,
+      {
+        method: "DELETE"
+      }
+    );
     expect(resQuitar.status).toBe(200);
     const sinFamilia1 = (await resQuitar.json()) as { familiasIds: string[] };
     expect(sinFamilia1.familiasIds).toEqual(["fam-2"]);

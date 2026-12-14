@@ -43,7 +43,9 @@ function normalizarListaIds(ids: string[], etiqueta: string): string[] {
   for (const rawId of ids) {
     const idLimpio = rawId.trim();
     if (!idLimpio) {
-      throw new ErrorDominioGrupo(`Cada ${etiqueta} debe ser un identificador válido`);
+      throw new ErrorDominioGrupo(
+        `Cada ${etiqueta} debe ser un identificador válido`
+      );
     }
     if (!vistos.has(idLimpio)) {
       vistos.add(idLimpio);
@@ -69,19 +71,25 @@ export function crearEntidadGrupo(
     throw new ErrorDominioGrupo("El nombre del grupo es obligatorio");
   }
   if (nombre.length > 100) {
-    throw new ErrorDominioGrupo("El nombre del grupo no puede superar los 100 caracteres");
+    throw new ErrorDominioGrupo(
+      "El nombre del grupo no puede superar los 100 caracteres"
+    );
   }
 
   const descripcion = (datos.descripcion ?? "").trim();
   if (descripcion.length > 500) {
-    throw new ErrorDominioGrupo("La descripción del grupo no puede superar los 500 caracteres");
+    throw new ErrorDominioGrupo(
+      "La descripción del grupo no puede superar los 500 caracteres"
+    );
   }
 
   let docenteId: string | null = null;
   if (datos.docenteId !== undefined && datos.docenteId !== null) {
     const docenteLimpio = datos.docenteId.trim();
     if (!docenteLimpio) {
-      throw new ErrorDominioGrupo("El identificador del docente no puede estar vacío");
+      throw new ErrorDominioGrupo(
+        "El identificador del docente no puede estar vacío"
+      );
     }
     docenteId = docenteLimpio;
   }
@@ -127,7 +135,9 @@ export function asignarFamiliasAGrupo(
   ahora: Date = new Date()
 ): Grupo {
   if (familiasIds.length === 0) {
-    throw new ErrorDominioGrupo("Debe proporcionar al menos una familia para asignar");
+    throw new ErrorDominioGrupo(
+      "Debe proporcionar al menos una familia para asignar"
+    );
   }
 
   const nuevasFamilias = normalizarListaIds(familiasIds, "familiaId");
@@ -150,7 +160,9 @@ export function quitarFamiliaDeGrupo(
 ): Grupo {
   const familiaLimpia = familiaId.trim();
   if (!familiaLimpia) {
-    throw new ErrorDominioGrupo("El identificador de la familia es obligatorio");
+    throw new ErrorDominioGrupo(
+      "El identificador de la familia es obligatorio"
+    );
   }
 
   if (!grupo.familiasIds.includes(familiaLimpia)) {

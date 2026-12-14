@@ -39,8 +39,12 @@ describe("Servicio de aplicación GrupoServicio", () => {
 
   it("Debe validar los datos de entrada con Zod", async () => {
     await expect(servicio.crearGrupo({ nombre: "" })).rejects.toThrow(ZodError);
-    await expect(servicio.asignarDocente("id", { docenteId: "" })).rejects.toThrow(ZodError);
-    await expect(servicio.asignarFamilias("id", { familiasIds: [] })).rejects.toThrow(ZodError);
+    await expect(
+      servicio.asignarDocente("id", { docenteId: "" })
+    ).rejects.toThrow(ZodError);
+    await expect(
+      servicio.asignarFamilias("id", { familiasIds: [] })
+    ).rejects.toThrow(ZodError);
   });
 
   it("Debe asignar docente y familias a un grupo existente", async () => {

@@ -29,17 +29,24 @@ export const esquemaCrearGrupo = z.object({
     .nullable()
     .optional(),
   familiasIds: z
-    .array(z.string().trim().min(1, "Cada familiaId debe ser un texto no vacío"))
+    .array(
+      z.string().trim().min(1, "Cada familiaId debe ser un texto no vacío")
+    )
     .optional()
 });
 
 export const esquemaAsignarDocente = z.object({
-  docenteId: z.string().trim().min(1, "El identificador del docente es obligatorio")
+  docenteId: z
+    .string()
+    .trim()
+    .min(1, "El identificador del docente es obligatorio")
 });
 
 export const esquemaAsignarFamilias = z.object({
   familiasIds: z
-    .array(z.string().trim().min(1, "Cada familiaId debe ser un texto no vacío"))
+    .array(
+      z.string().trim().min(1, "Cada familiaId debe ser un texto no vacío")
+    )
     .min(1, "Debe enviar al menos una familia")
 });
 
@@ -51,7 +58,9 @@ export class GrupoServicio {
 
     const yaExiste = await this.repositorio.existePorNombre(datos.nombre);
     if (yaExiste) {
-      throw new ErrorDominioGrupo(`Ya existe un grupo con el nombre '${datos.nombre}'`);
+      throw new ErrorDominioGrupo(
+        `Ya existe un grupo con el nombre '${datos.nombre}'`
+      );
     }
 
     const grupo = crearEntidadGrupo(randomUUID(), datos);
