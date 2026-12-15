@@ -3,7 +3,7 @@ import type { DatosEditarCuenta, DetalleError } from './cuenta.ts'
 
 export const LARGO_MAXIMO_NOMBRE = 100
 
-const PATRON_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const PATRON_CORREO = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/
 
 /** Quita tildes, espacios de los extremos y mayúsculas para comparar textos al buscar. */
 export function normalizarTexto(texto: string): string {
