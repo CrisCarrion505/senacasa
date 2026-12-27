@@ -90,6 +90,7 @@ export interface OpcionesCuentaServicio {
   hashear?: (contrasena: string) => string;
   ahora?: () => Date;
   revocarSesionesDeUsuario?: (usuarioId: string) => Promise<void>;
+  limpiarBloqueoPorCorreo?: (correo: string) => Promise<void>;
 }
 
 export class CuentaServicio {
@@ -100,6 +101,7 @@ export class CuentaServicio {
   private readonly revocarSesionesDeUsuario: (
     usuarioId: string
   ) => Promise<void>;
+  private readonly limpiarBloqueoPorCorreo: (correo: string) => Promise<void>;
 
   constructor(
     private readonly repositorio: RepositorioCuenta,
@@ -112,6 +114,8 @@ export class CuentaServicio {
     this.ahora = opciones.ahora ?? (() => new Date());
     this.revocarSesionesDeUsuario =
       opciones.revocarSesionesDeUsuario ?? (async () => {});
+    this.limpiarBloqueoPorCorreo =
+      opciones.limpiarBloqueoPorCorreo ?? (async () => {});
   }
 
   private async obtenerCuentaPersistida(id: string): Promise<CuentaPersistida> {
@@ -195,6 +199,7 @@ export class CuentaServicio {
     const actualizada = restablecerClaveCuenta(actual, nuevoHash, this.ahora());
     await this.repositorio.actualizar(actualizada);
     await this.revocarSesionesDeUsuario(actual.id);
+    await this.limpiarBloqueoPorCorreo(actual.correo);
 
     return { contrasenaTemporal };
   }

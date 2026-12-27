@@ -1,10 +1,13 @@
 import express, { Express } from "express";
 import { AutenticacionServicio } from "./aplicacion/autenticacionServicio.js";
+import { ControladorBloqueoLogin } from "./aplicacion/controladorBloqueoLogin.js";
 import { CuentaServicio } from "./aplicacion/cuentaServicio.js";
 import { GrupoServicio } from "./aplicacion/grupoServicio.js";
+import { RepositorioBloqueoLogin } from "./dominio/bloqueoLogin.js";
 import { RepositorioCuenta } from "./dominio/cuenta.js";
 import { RepositorioGrupo } from "./dominio/grupo.js";
 import { RepositorioSesion } from "./dominio/sesion.js";
+import { RepositorioBloqueoLoginMemoria } from "./infraestructura/repositorioBloqueoLoginMemoria.js";
 import { RepositorioCuentaMemoria } from "./infraestructura/repositorioCuentaMemoria.js";
 import { RepositorioGrupoMemoria } from "./infraestructura/repositorioGrupoMemoria.js";
 import { RepositorioSesionMemoria } from "./infraestructura/repositorioSesionMemoria.js";
@@ -19,7 +22,8 @@ export function crearApp(
   repositorioGrupo: RepositorioGrupo = new RepositorioGrupoMemoria(),
   verificarBaseDatos?: VerificarBaseDatos,
   repositorioCuenta: RepositorioCuenta = new RepositorioCuentaMemoria(),
-  repositorioSesion: RepositorioSesion = new RepositorioSesionMemoria()
+  repositorioSesion: RepositorioSesion = new RepositorioSesionMemoria(),
+  repositorioBloqueoLogin: RepositorioBloqueoLogin = new RepositorioBloqueoLoginMemoria()
 ): Express {
   const app = express();
   app.use(express.json());
@@ -53,15 +57,19 @@ export function crearApp(
   const grupoServicio = new GrupoServicio(repositorioGrupo);
   app.use("/api/grupos", crearRutasGrupos(grupoServicio));
 
+  const politicaBloqueo = new ControladorBloqueoLogin(repositorioBloqueoLogin);
+
   const cuentaServicio = new CuentaServicio(repositorioCuenta, {
     revocarSesionesDeUsuario: (usuarioId) =>
-      repositorioSesion.eliminarPorUsuarioId(usuarioId)
+      repositorioSesion.eliminarPorUsuarioId(usuarioId),
+    limpiarBloqueoPorCorreo: (correo) => politicaBloqueo.limpiar(correo)
   });
   app.use("/api/cuentas", crearRutasCuentas(cuentaServicio));
 
   const autenticacionServicio = new AutenticacionServicio(
     repositorioCuenta,
-    repositorioSesion
+    repositorioSesion,
+    { politicaBloqueo }
   );
   app.use("/api/auth", crearRutasAuth(autenticacionServicio));
 

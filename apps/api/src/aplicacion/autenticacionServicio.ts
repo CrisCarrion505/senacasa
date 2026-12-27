@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
+import { PoliticaBloqueoLogin } from "../dominio/bloqueoLogin.js";
 import { LARGO_MAXIMO_CORREO } from "../dominio/cuenta.js";
 import {
   hashearContrasena,
@@ -52,6 +53,7 @@ export interface OpcionesAutenticacionServicio {
   verificarContrasena?: VerificadorContrasena;
   ahora?: () => Date;
   duracionSesionMs?: number;
+  politicaBloqueo?: PoliticaBloqueoLogin;
 }
 
 export class AutenticacionServicio {
@@ -60,6 +62,7 @@ export class AutenticacionServicio {
   private readonly verificarContrasena: VerificadorContrasena;
   private readonly ahora: () => Date;
   private readonly duracionSesionMs: number;
+  private readonly politicaBloqueo?: PoliticaBloqueoLogin;
 
   constructor(
     private readonly lectorCuenta: LectorCuentaAutenticacion,
@@ -73,14 +76,20 @@ export class AutenticacionServicio {
       opciones.verificarContrasena ?? verificarContrasenaPorDefecto;
     this.ahora = opciones.ahora ?? (() => new Date());
     this.duracionSesionMs = opciones.duracionSesionMs ?? DURACION_SESION_MS;
+    this.politicaBloqueo = opciones.politicaBloqueo;
   }
 
   async iniciarSesion(entrada: unknown): Promise<ResultadoIniciarSesion> {
     const datos = esquemaIniciarSesion.parse(entrada);
+    const ahora = this.ahora();
+
+    await this.politicaBloqueo?.verificarPermitido(datos.correo, ahora);
+
     const cuenta = await this.lectorCuenta.obtenerPorCorreo(datos.correo);
 
     if (!cuenta) {
       this.verificarContrasena(datos.contrasena, HASH_FICTICIO_TIMING);
+      await this.politicaBloqueo?.registrarFallo(datos.correo, ahora);
       throw new CredencialesInvalidasError();
     }
 
@@ -89,6 +98,7 @@ export class AutenticacionServicio {
       cuenta.contrasenaHash
     );
     if (!contrasenaValida) {
+      await this.politicaBloqueo?.registrarFallo(datos.correo, ahora);
       throw new CredencialesInvalidasError();
     }
 
@@ -96,13 +106,15 @@ export class AutenticacionServicio {
       throw new CuentaDesactivadaError();
     }
 
+    await this.politicaBloqueo?.limpiar(datos.correo);
+
     const token = this.proveedorToken.generarToken();
     const tokenHash = this.proveedorToken.hashearToken(token);
     const sesion = crearEntidadSesion(
       this.generarId(),
       tokenHash,
       cuenta.id,
-      this.ahora(),
+      ahora,
       this.duracionSesionMs
     );
 

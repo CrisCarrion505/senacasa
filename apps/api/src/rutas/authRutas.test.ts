@@ -257,4 +257,99 @@ describe("API HTTP /api/auth", () => {
     });
     expect(resMe.status).toBe(401);
   });
+
+  it("bloquea temporalmente con 429 y Retry-After tras 5 intentos fallidos y se desbloquea al restablecer clave", async () => {
+    const { id, contrasenaTemporal } = await crearCuentaPrueba(
+      "Camila Ortiz",
+      "camila.bloqueo@ueec.edu.ec",
+      "familiar"
+    );
+
+    for (let i = 0; i < 4; i += 1) {
+      const resFallo = await fetch(`${baseUrl}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          correo: "camila.bloqueo@ueec.edu.ec",
+          contrasena: "ClaveIncorrecta"
+        })
+      });
+      expect(resFallo.status).toBe(401);
+    }
+
+    const resQuintoExistente = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        correo: "camila.bloqueo@ueec.edu.ec",
+        contrasena: "ClaveIncorrecta"
+      })
+    });
+    expect(resQuintoExistente.status).toBe(429);
+    expect(
+      Number(resQuintoExistente.headers.get("retry-after"))
+    ).toBeGreaterThan(0);
+    expect(resQuintoExistente.headers.get("set-cookie")).toBeNull();
+    const cuerpoBloqueoExistente = (await resQuintoExistente.json()) as {
+      error: string;
+    };
+
+    // Incluso con la contraseña correcta, permanece bloqueado.
+    const resBloqueadoConClaveReal = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        correo: "camila.bloqueo@ueec.edu.ec",
+        contrasena: contrasenaTemporal
+      })
+    });
+    expect(resBloqueadoConClaveReal.status).toBe(429);
+    expect(resBloqueadoConClaveReal.headers.get("set-cookie")).toBeNull();
+
+    // Correo inexistente produce exactamente el mismo 429 y mensaje genérico.
+    for (let i = 0; i < 4; i += 1) {
+      await fetch(`${baseUrl}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          correo: "fantasma.bloqueo@ueec.edu.ec",
+          contrasena: "ClaveIncorrecta"
+        })
+      });
+    }
+    const resQuintoInexistente = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        correo: "fantasma.bloqueo@ueec.edu.ec",
+        contrasena: "ClaveIncorrecta"
+      })
+    });
+    expect(resQuintoInexistente.status).toBe(429);
+    const cuerpoBloqueoInexistente = (await resQuintoInexistente.json()) as {
+      error: string;
+    };
+    expect(cuerpoBloqueoInexistente.error).toBe(cuerpoBloqueoExistente.error);
+
+    // Si un administrador restablece la contraseña, el bloqueo se limpia.
+    const resRestablecer = await fetch(
+      `${baseUrl}/api/cuentas/${id}/restablecer`,
+      { method: "POST" }
+    );
+    expect(resRestablecer.status).toBe(200);
+    const { contrasenaTemporal: nuevaClave } =
+      (await resRestablecer.json()) as {
+        contrasenaTemporal: string;
+      };
+
+    const resLoginDesbloqueado = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        correo: "camila.bloqueo@ueec.edu.ec",
+        contrasena: nuevaClave
+      })
+    });
+    expect(resLoginDesbloqueado.status).toBe(200);
+  });
 });
