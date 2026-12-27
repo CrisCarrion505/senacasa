@@ -89,6 +89,7 @@ export interface OpcionesCuentaServicio {
   generarContrasena?: () => string;
   hashear?: (contrasena: string) => string;
   ahora?: () => Date;
+  revocarSesionesDeUsuario?: (usuarioId: string) => Promise<void>;
 }
 
 export class CuentaServicio {
@@ -96,6 +97,9 @@ export class CuentaServicio {
   private readonly generarContrasena: () => string;
   private readonly hashear: (contrasena: string) => string;
   private readonly ahora: () => Date;
+  private readonly revocarSesionesDeUsuario: (
+    usuarioId: string
+  ) => Promise<void>;
 
   constructor(
     private readonly repositorio: RepositorioCuenta,
@@ -106,6 +110,8 @@ export class CuentaServicio {
       opciones.generarContrasena ?? (() => generarContrasenaTemporal());
     this.hashear = opciones.hashear ?? hashearContrasena;
     this.ahora = opciones.ahora ?? (() => new Date());
+    this.revocarSesionesDeUsuario =
+      opciones.revocarSesionesDeUsuario ?? (async () => {});
   }
 
   private async obtenerCuentaPersistida(id: string): Promise<CuentaPersistida> {
@@ -172,6 +178,9 @@ export class CuentaServicio {
 
     const actualizada = cambiarEstadoCuenta(actual, activa, this.ahora());
     const guardada = await this.repositorio.actualizar(actualizada);
+    if (!activa) {
+      await this.revocarSesionesDeUsuario(actual.id);
+    }
     return aCuentaPublica(guardada);
   }
 
@@ -185,6 +194,7 @@ export class CuentaServicio {
 
     const actualizada = restablecerClaveCuenta(actual, nuevoHash, this.ahora());
     await this.repositorio.actualizar(actualizada);
+    await this.revocarSesionesDeUsuario(actual.id);
 
     return { contrasenaTemporal };
   }

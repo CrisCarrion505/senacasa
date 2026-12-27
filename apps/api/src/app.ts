@@ -53,7 +53,10 @@ export function crearApp(
   const grupoServicio = new GrupoServicio(repositorioGrupo);
   app.use("/api/grupos", crearRutasGrupos(grupoServicio));
 
-  const cuentaServicio = new CuentaServicio(repositorioCuenta);
+  const cuentaServicio = new CuentaServicio(repositorioCuenta, {
+    revocarSesionesDeUsuario: (usuarioId) =>
+      repositorioSesion.eliminarPorUsuarioId(usuarioId)
+  });
   app.use("/api/cuentas", crearRutasCuentas(cuentaServicio));
 
   const autenticacionServicio = new AutenticacionServicio(

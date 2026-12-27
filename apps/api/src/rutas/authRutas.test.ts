@@ -227,4 +227,34 @@ describe("API HTTP /api/auth", () => {
     expect(resHttps.status).toBe(200);
     expect(resHttps.headers.get("set-cookie")).toContain("Secure");
   });
+
+  it("revoca las sesiones abiertas cuando se restablece la contraseña de la cuenta", async () => {
+    const { id, contrasenaTemporal } = await crearCuentaPrueba(
+      "Mateo Silva",
+      "mateo.auth@ueec.edu.ec",
+      "docente"
+    );
+
+    const resLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        correo: "mateo.auth@ueec.edu.ec",
+        contrasena: contrasenaTemporal
+      })
+    });
+    expect(resLogin.status).toBe(200);
+    const cookie = extraerCookieHeader(resLogin.headers.get("set-cookie"));
+
+    const resRestablecer = await fetch(
+      `${baseUrl}/api/cuentas/${id}/restablecer`,
+      { method: "POST" }
+    );
+    expect(resRestablecer.status).toBe(200);
+
+    const resMe = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: { Cookie: cookie }
+    });
+    expect(resMe.status).toBe(401);
+  });
 });
