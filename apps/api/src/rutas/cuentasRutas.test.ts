@@ -1,14 +1,55 @@
 import { Server } from "node:http";
 import { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { CuentaServicio } from "../aplicacion/cuentaServicio.js";
 import { crearApp } from "../app.js";
+import { RepositorioCuentaMemoria } from "../infraestructura/repositorioCuentaMemoria.js";
+
+function extraerCookie(setCookie: string | null): string {
+  return setCookie ? (setCookie.split(";")[0] ?? "") : "";
+}
 
 describe("API HTTP /api/cuentas", () => {
   let server: Server;
   let baseUrl: string;
+  let cookieAdmin: string;
+  let cookieDocente: string;
+  let cookieFamiliar: string;
+
+  async function iniciarSesion(
+    correo: string,
+    contrasena: string
+  ): Promise<string> {
+    const res = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ correo, contrasena })
+    });
+    expect(res.status).toBe(200);
+    return extraerCookie(res.headers.get("set-cookie"));
+  }
 
   beforeAll(async () => {
-    const app = crearApp();
+    const repoCuentas = new RepositorioCuentaMemoria();
+    const cuentaServicio = new CuentaServicio(repoCuentas);
+
+    const admin = await cuentaServicio.crearCuenta({
+      nombre: "Admin Principal",
+      correo: "admin.cuentas@ueec.edu.ec",
+      rol: "administrador"
+    });
+    const docente = await cuentaServicio.crearCuenta({
+      nombre: "Docente Prueba",
+      correo: "docente.cuentas@ueec.edu.ec",
+      rol: "docente"
+    });
+    const familiar = await cuentaServicio.crearCuenta({
+      nombre: "Familiar Prueba",
+      correo: "familiar.cuentas@ueec.edu.ec",
+      rol: "familiar"
+    });
+
+    const app = crearApp(undefined, undefined, repoCuentas);
     await new Promise<void>((resolve) => {
       server = app.listen(0, () => {
         const { port } = server.address() as AddressInfo;
@@ -16,6 +57,19 @@ describe("API HTTP /api/cuentas", () => {
         resolve();
       });
     });
+
+    cookieAdmin = await iniciarSesion(
+      "admin.cuentas@ueec.edu.ec",
+      admin.contrasenaTemporal
+    );
+    cookieDocente = await iniciarSesion(
+      "docente.cuentas@ueec.edu.ec",
+      docente.contrasenaTemporal
+    );
+    cookieFamiliar = await iniciarSesion(
+      "familiar.cuentas@ueec.edu.ec",
+      familiar.contrasenaTemporal
+    );
   });
 
   afterAll(async () => {
@@ -24,10 +78,37 @@ describe("API HTTP /api/cuentas", () => {
     });
   });
 
-  it("permite crear, listar con búsqueda, editar, desactivar y restablecer contraseña", async () => {
+  it("rechaza con 401 sin sesión y con 403 a docente o familiar", async () => {
+    const resSinSesion = await fetch(`${baseUrl}/api/cuentas`);
+    expect(resSinSesion.status).toBe(401);
+
+    const resDocente = await fetch(`${baseUrl}/api/cuentas`, {
+      headers: { Cookie: cookieDocente }
+    });
+    expect(resDocente.status).toBe(403);
+
+    const resFamiliar = await fetch(`${baseUrl}/api/cuentas`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookieFamiliar
+      },
+      body: JSON.stringify({
+        nombre: "Intento",
+        correo: "intento@ejemplo.com",
+        rol: "administrador"
+      })
+    });
+    expect(resFamiliar.status).toBe(403);
+  });
+
+  it("permite al administrador crear, listar con búsqueda, editar, desactivar y restablecer contraseña", async () => {
     const resCrear = await fetch(`${baseUrl}/api/cuentas`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookieAdmin
+      },
       body: JSON.stringify({
         nombre: "María José Quishpe",
         correo: "Maria.Quishpe@ejemplo.com",
@@ -51,7 +132,8 @@ describe("API HTTP /api/cuentas", () => {
     expect(creada.contrasenaTemporal).toHaveLength(10);
 
     const resListar = await fetch(
-      `${baseUrl}/api/cuentas?buscar=${encodeURIComponent("maria jose")}`
+      `${baseUrl}/api/cuentas?buscar=${encodeURIComponent("maria jose")}`,
+      { headers: { Cookie: cookieAdmin } }
     );
     expect(resListar.status).toBe(200);
     const listado = (await resListar.json()) as {
@@ -65,7 +147,10 @@ describe("API HTTP /api/cuentas", () => {
       `${baseUrl}/api/cuentas/${creada.cuenta.id}`,
       {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: cookieAdmin
+        },
         body: JSON.stringify({ nombre: "María Quishpe", rol: "administrador" })
       }
     );
@@ -81,7 +166,10 @@ describe("API HTTP /api/cuentas", () => {
       `${baseUrl}/api/cuentas/${creada.cuenta.id}/estado`,
       {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: cookieAdmin
+        },
         body: JSON.stringify({ activa: false })
       }
     );
@@ -91,7 +179,10 @@ describe("API HTTP /api/cuentas", () => {
 
     const resRestablecer = await fetch(
       `${baseUrl}/api/cuentas/${creada.cuenta.id}/restablecer`,
-      { method: "POST" }
+      {
+        method: "POST",
+        headers: { Cookie: cookieAdmin }
+      }
     );
     expect(resRestablecer.status).toBe(200);
     const restablecida = (await resRestablecer.json()) as {
@@ -103,7 +194,10 @@ describe("API HTTP /api/cuentas", () => {
   it("responde 400 con detalles, 409 por correo duplicado y 404 para cuenta inexistente", async () => {
     const resInvalido = await fetch(`${baseUrl}/api/cuentas`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookieAdmin
+      },
       body: JSON.stringify({ nombre: "", correo: "no-es-correo", rol: "x" })
     });
     expect(resInvalido.status).toBe(400);
@@ -116,7 +210,10 @@ describe("API HTTP /api/cuentas", () => {
 
     await fetch(`${baseUrl}/api/cuentas`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookieAdmin
+      },
       body: JSON.stringify({
         nombre: "Carlos",
         correo: "duplicado@ejemplo.com",
@@ -126,7 +223,10 @@ describe("API HTTP /api/cuentas", () => {
 
     const resDuplicado = await fetch(`${baseUrl}/api/cuentas`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookieAdmin
+      },
       body: JSON.stringify({
         nombre: "Carlos 2",
         correo: "DUPLICADO@ejemplo.com",
@@ -144,7 +244,10 @@ describe("API HTTP /api/cuentas", () => {
 
     const resNoEncontrada = await fetch(
       `${baseUrl}/api/cuentas/no-existe/restablecer`,
-      { method: "POST" }
+      {
+        method: "POST",
+        headers: { Cookie: cookieAdmin }
+      }
     );
     expect(resNoEncontrada.status).toBe(404);
   });
