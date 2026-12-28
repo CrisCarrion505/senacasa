@@ -18,6 +18,9 @@ function aDominio(registro: UsuarioModel): CuentaPersistida {
     activa: registro.activo,
     contrasenaHash: registro.contrasenaHash,
     debeCambiarClave: registro.debeCambiarClave,
+    consentimientoAceptadoEn: registro.consentimientoAceptadoEn
+      ? registro.consentimientoAceptadoEn.toISOString()
+      : null,
     creadoEn: registro.creadoEn.toISOString(),
     actualizadoEn: registro.actualizadoEn.toISOString()
   };
@@ -47,6 +50,9 @@ export class RepositorioCuentaPrisma implements RepositorioCuenta {
           activo: cuenta.activa,
           contrasenaHash: cuenta.contrasenaHash,
           debeCambiarClave: cuenta.debeCambiarClave,
+          consentimientoAceptadoEn: cuenta.consentimientoAceptadoEn
+            ? new Date(cuenta.consentimientoAceptadoEn)
+            : null,
           creadoEn: new Date(cuenta.creadoEn),
           actualizadoEn: new Date(cuenta.actualizadoEn)
         }
@@ -71,6 +77,9 @@ export class RepositorioCuentaPrisma implements RepositorioCuenta {
           activo: cuenta.activa,
           contrasenaHash: cuenta.contrasenaHash,
           debeCambiarClave: cuenta.debeCambiarClave,
+          consentimientoAceptadoEn: cuenta.consentimientoAceptadoEn
+            ? new Date(cuenta.consentimientoAceptadoEn)
+            : null,
           actualizadoEn: new Date(cuenta.actualizadoEn)
         }
       });

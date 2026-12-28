@@ -1,6 +1,8 @@
-import { Request, Response, Router } from "express";
+import { Request, RequestHandler, Response, Router } from "express";
 import { ZodError } from "zod";
 import { AutenticacionServicio } from "../aplicacion/autenticacionServicio.js";
+import { ConsentimientoServicio } from "../aplicacion/consentimientoServicio.js";
+import { AccesoDenegadoError } from "../dominio/autorizacion.js";
 import { DemasiadosIntentosError } from "../dominio/bloqueoLogin.js";
 import {
   CredencialesInvalidasError,
@@ -13,9 +15,14 @@ import {
   extraerTokenSesion,
   limpiarCookieSesion
 } from "./cookiesSesion.js";
+import { SolicitudAutenticada } from "./middlewareAuth.js";
 
 export interface OpcionesRutasAuth {
   cookieSegura?: boolean;
+  consentimiento?: {
+    servicio: ConsentimientoServicio;
+    requiereRolFamiliar: RequestHandler;
+  };
 }
 
 function manejarErrorHttp(
@@ -46,7 +53,10 @@ function manejarErrorHttp(
     return;
   }
 
-  if (error instanceof CuentaDesactivadaError) {
+  if (
+    error instanceof CuentaDesactivadaError ||
+    error instanceof AccesoDenegadoError
+  ) {
     res.status(403).json({ error: error.message });
     return;
   }
@@ -109,6 +119,26 @@ export function crearRutasAuth(
       manejarErrorHttp(error, req, res, opciones.cookieSegura);
     }
   });
+
+  if (opciones.consentimiento) {
+    const { servicio: consentimientoServicio, requiereRolFamiliar } =
+      opciones.consentimiento;
+
+    router.post("/consentimiento", requiereRolFamiliar, async (req, res) => {
+      try {
+        const usuarioSesion = (req as SolicitudAutenticada).usuario;
+        if (!usuarioSesion) {
+          throw new SesionNoValidaError();
+        }
+        const usuario = await consentimientoServicio.aceptarConsentimiento(
+          usuarioSesion.id
+        );
+        res.status(200).json(usuario);
+      } catch (error) {
+        manejarErrorHttp(error, req, res, opciones.cookieSegura);
+      }
+    });
+  }
 
   return router;
 }

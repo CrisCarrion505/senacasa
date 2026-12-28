@@ -44,7 +44,9 @@ describe("AutenticacionServicio", () => {
       id: cuenta.id,
       nombre: "Carlos Mendoza",
       rol: "familiar",
-      debeCambiarClave: true
+      debeCambiarClave: true,
+      consentimientoAceptadoEn: null,
+      debeAceptarConsentimiento: true
     });
 
     // Verifica que en persistencia se almacena el hash y no el token en claro.

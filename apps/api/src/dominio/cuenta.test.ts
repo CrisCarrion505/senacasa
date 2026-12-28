@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  aceptarConsentimientoCuenta,
   aCuentaPublica,
   cambiarEstadoCuenta,
   crearEntidadCuenta,
@@ -36,6 +37,7 @@ describe("Dominio de Cuentas", () => {
       activa: true,
       contrasenaHash: "scrypt$sal$hash",
       debeCambiarClave: true,
+      consentimientoAceptadoEn: null,
       creadoEn: "2026-12-14T10:00:00.000Z",
       actualizadoEn: "2026-12-14T10:00:00.000Z"
     });
@@ -212,6 +214,26 @@ describe("Dominio de Cuentas", () => {
     ]);
     expect(filtrarYOrdenarCuentas(cuentas, "ueec.ec").map((c) => c.id)).toEqual(
       ["id-2", "id-3"]
+    );
+  });
+
+  it("registra la fecha de aceptación del consentimiento una sola vez (idempotente)", () => {
+    const familiar = crearEntidadCuenta(
+      "id-fam",
+      { nombre: "Rosa", correo: "rosa@ejemplo.com", rol: "familiar" },
+      "hash-1",
+      FECHA_INICIAL
+    );
+
+    const aceptada = aceptarConsentimientoCuenta(familiar, FECHA_POSTERIOR);
+    expect(aceptada.consentimientoAceptadoEn).toBe("2026-12-14T12:00:00.000Z");
+    expect(aceptada.actualizadoEn).toBe("2026-12-14T12:00:00.000Z");
+
+    const fechaMasTarde = new Date("2026-12-20T09:00:00.000Z");
+    const segundaVez = aceptarConsentimientoCuenta(aceptada, fechaMasTarde);
+    expect(segundaVez).toBe(aceptada);
+    expect(segundaVez.consentimientoAceptadoEn).toBe(
+      "2026-12-14T12:00:00.000Z"
     );
   });
 });
