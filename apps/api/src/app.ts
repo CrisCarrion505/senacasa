@@ -4,18 +4,22 @@ import { ConsentimientoServicio } from "./aplicacion/consentimientoServicio.js";
 import { ControladorBloqueoLogin } from "./aplicacion/controladorBloqueoLogin.js";
 import { CuentaServicio } from "./aplicacion/cuentaServicio.js";
 import { GrupoServicio } from "./aplicacion/grupoServicio.js";
+import { PerfilServicio } from "./aplicacion/perfilServicio.js";
 import { RepositorioBloqueoLogin } from "./dominio/bloqueoLogin.js";
 import { RepositorioCuenta } from "./dominio/cuenta.js";
 import { RepositorioGrupo } from "./dominio/grupo.js";
+import { RepositorioPerfil } from "./dominio/perfil.js";
 import { RepositorioSesion } from "./dominio/sesion.js";
 import { RepositorioBloqueoLoginMemoria } from "./infraestructura/repositorioBloqueoLoginMemoria.js";
 import { RepositorioCuentaMemoria } from "./infraestructura/repositorioCuentaMemoria.js";
 import { RepositorioGrupoMemoria } from "./infraestructura/repositorioGrupoMemoria.js";
+import { RepositorioPerfilMemoria } from "./infraestructura/repositorioPerfilMemoria.js";
 import { RepositorioSesionMemoria } from "./infraestructura/repositorioSesionMemoria.js";
 import { crearRutasAuth } from "./rutas/authRutas.js";
 import { crearRutasCuentas } from "./rutas/cuentasRutas.js";
 import { crearRutasGrupos } from "./rutas/gruposRutas.js";
 import { crearMiddlewareAutorizacion } from "./rutas/middlewareAuth.js";
+import { crearRutasPerfiles } from "./rutas/perfilesRutas.js";
 
 /** Comprueba que la base de datos responde; lanza un error si no hay conexión. */
 export type VerificarBaseDatos = () => Promise<void>;
@@ -25,7 +29,8 @@ export function crearApp(
   verificarBaseDatos?: VerificarBaseDatos,
   repositorioCuenta: RepositorioCuenta = new RepositorioCuentaMemoria(),
   repositorioSesion: RepositorioSesion = new RepositorioSesionMemoria(),
-  repositorioBloqueoLogin: RepositorioBloqueoLogin = new RepositorioBloqueoLoginMemoria()
+  repositorioBloqueoLogin: RepositorioBloqueoLogin = new RepositorioBloqueoLoginMemoria(),
+  repositorioPerfil: RepositorioPerfil = new RepositorioPerfilMemoria()
 ): Express {
   const app = express();
   app.use(express.json());
@@ -92,6 +97,13 @@ export function crearApp(
     "/api/cuentas",
     requiereRol("administrador"),
     crearRutasCuentas(cuentaServicio)
+  );
+
+  const perfilServicio = new PerfilServicio(repositorioPerfil);
+  app.use(
+    "/api/perfiles",
+    requiereRol("familiar"),
+    crearRutasPerfiles(perfilServicio)
   );
 
   return app;
