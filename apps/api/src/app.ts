@@ -5,21 +5,28 @@ import { ControladorBloqueoLogin } from "./aplicacion/controladorBloqueoLogin.js
 import { CuentaServicio } from "./aplicacion/cuentaServicio.js";
 import { GrupoServicio } from "./aplicacion/grupoServicio.js";
 import { PerfilServicio } from "./aplicacion/perfilServicio.js";
+import { SenaServicio } from "./aplicacion/senaServicio.js";
 import { RepositorioBloqueoLogin } from "./dominio/bloqueoLogin.js";
 import { RepositorioCuenta } from "./dominio/cuenta.js";
 import { RepositorioGrupo } from "./dominio/grupo.js";
 import { RepositorioPerfil } from "./dominio/perfil.js";
+import { AlmacenVideos, RepositorioSena } from "./dominio/sena.js";
 import { RepositorioSesion } from "./dominio/sesion.js";
+import { RepositorioUnidad } from "./dominio/unidad.js";
+import { AlmacenVideosMemoria } from "./infraestructura/almacenVideosMemoria.js";
 import { RepositorioBloqueoLoginMemoria } from "./infraestructura/repositorioBloqueoLoginMemoria.js";
 import { RepositorioCuentaMemoria } from "./infraestructura/repositorioCuentaMemoria.js";
 import { RepositorioGrupoMemoria } from "./infraestructura/repositorioGrupoMemoria.js";
 import { RepositorioPerfilMemoria } from "./infraestructura/repositorioPerfilMemoria.js";
+import { RepositorioSenaMemoria } from "./infraestructura/repositorioSenaMemoria.js";
 import { RepositorioSesionMemoria } from "./infraestructura/repositorioSesionMemoria.js";
+import { RepositorioUnidadMemoria } from "./infraestructura/repositorioUnidadMemoria.js";
 import { crearRutasAuth } from "./rutas/authRutas.js";
 import { crearRutasCuentas } from "./rutas/cuentasRutas.js";
 import { crearRutasGrupos } from "./rutas/gruposRutas.js";
 import { crearMiddlewareAutorizacion } from "./rutas/middlewareAuth.js";
 import { crearRutasPerfiles } from "./rutas/perfilesRutas.js";
+import { crearRutasSenas } from "./rutas/senasRutas.js";
 
 /** Comprueba que la base de datos responde; lanza un error si no hay conexión. */
 export type VerificarBaseDatos = () => Promise<void>;
@@ -30,7 +37,10 @@ export function crearApp(
   repositorioCuenta: RepositorioCuenta = new RepositorioCuentaMemoria(),
   repositorioSesion: RepositorioSesion = new RepositorioSesionMemoria(),
   repositorioBloqueoLogin: RepositorioBloqueoLogin = new RepositorioBloqueoLoginMemoria(),
-  repositorioPerfil: RepositorioPerfil = new RepositorioPerfilMemoria()
+  repositorioPerfil: RepositorioPerfil = new RepositorioPerfilMemoria(),
+  repositorioSena: RepositorioSena = new RepositorioSenaMemoria(),
+  repositorioUnidad: RepositorioUnidad = new RepositorioUnidadMemoria(),
+  almacenVideos: AlmacenVideos = new AlmacenVideosMemoria()
 ): Express {
   const app = express();
   app.use(express.json());
@@ -104,6 +114,17 @@ export function crearApp(
     "/api/perfiles",
     requiereRol("familiar"),
     crearRutasPerfiles(perfilServicio)
+  );
+
+  const senaServicio = new SenaServicio(
+    repositorioSena,
+    repositorioUnidad,
+    almacenVideos
+  );
+  app.use(
+    "/api/senas",
+    requiereRol("administrador"),
+    crearRutasSenas(senaServicio)
   );
 
   return app;

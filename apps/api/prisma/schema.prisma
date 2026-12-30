@@ -83,3 +83,45 @@ model Perfil {
   @@index([usuarioId])
   @@map("perfiles")
 }
+
+/// Estados de una seña (HU-06): BORRADOR -> VALIDADA -> PUBLICADA <-> OCULTA.
+enum EstadoSena {
+  BORRADOR
+  VALIDADA
+  PUBLICADA
+  OCULTA
+}
+
+/// Unidad temática que agrupa señas (HU-07).
+model Unidad {
+  id                String   @id @default(uuid()) @db.Uuid
+  nombre            String   @db.VarChar(100)
+  /// Nombre en minúsculas y con sus tildes, para que no se repita.
+  nombreNormalizado String   @unique @map("nombre_normalizado") @db.VarChar(100)
+  creadoEn          DateTime @default(now()) @map("creado_en")
+  actualizadoEn     DateTime @updatedAt @map("actualizado_en")
+  senas             Sena[]
+
+  @@map("unidades")
+}
+
+/// Seña con su video MP4 (HU-05 / T-37). El archivo vive en el volumen de videos.
+model Sena {
+  id                 String     @id @default(uuid()) @db.Uuid
+  unidadId           String     @map("unidad_id") @db.Uuid
+  unidad             Unidad     @relation(fields: [unidadId], references: [id], onDelete: Restrict)
+  palabra            String     @db.VarChar(60)
+  /// Palabra en minúsculas y con sus tildes (papa y papá son distintas).
+  palabraNormalizada String     @map("palabra_normalizada") @db.VarChar(60)
+  descripcion        String     @db.VarChar(300)
+  estado             EstadoSena @default(BORRADOR)
+  /// Nombre del archivo dentro del volumen: <uuid>.mp4.
+  videoArchivo       String     @unique @map("video_archivo") @db.VarChar(50)
+  videoTamanoBytes   Int        @map("video_tamano_bytes")
+  videoDuracionMs    Int        @map("video_duracion_ms")
+  creadoEn           DateTime   @default(now()) @map("creado_en")
+  actualizadoEn      DateTime   @updatedAt @map("actualizado_en")
+
+  @@unique([unidadId, palabraNormalizada])
+  @@map("senas")
+}
