@@ -1,4 +1,5 @@
 import {
+  EstadoSena,
   PalabraDuplicadaError,
   RepositorioSena,
   Sena
@@ -6,7 +7,11 @@ import {
 import { normalizarConTildes } from "../dominio/texto.js";
 
 function copiar(sena: Sena): Sena {
-  return { ...sena, video: { ...sena.video } };
+  return {
+    ...sena,
+    video: { ...sena.video },
+    validacion: sena.validacion && { ...sena.validacion }
+  };
 }
 
 export class RepositorioSenaMemoria implements RepositorioSena {
@@ -49,5 +54,17 @@ export class RepositorioSenaMemoria implements RepositorioSena {
     return [...this.senas.values()]
       .filter((sena) => unidadId === undefined || sena.unidadId === unidadId)
       .map(copiar);
+  }
+
+  async actualizarEstado(
+    sena: Sena,
+    estadoAnterior: EstadoSena
+  ): Promise<Sena | null> {
+    const guardada = this.senas.get(sena.id);
+    if (guardada?.estado !== estadoAnterior) {
+      return null;
+    }
+    this.senas.set(sena.id, copiar(sena));
+    return copiar(sena);
   }
 }

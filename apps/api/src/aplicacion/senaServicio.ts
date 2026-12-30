@@ -2,14 +2,21 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
   AlmacenVideos,
+  CambioEstadoNoPermitidoError,
+  cambiarEstadoSena,
   crearEntidadSena,
+  esFechaFutura,
   LARGO_MAXIMO_DESCRIPCION_SENA,
   LARGO_MAXIMO_PALABRA,
+  LARGO_MAXIMO_VALIDADOR,
+  mensajeLargoMaximo,
+  mensajeObligatorio,
   ordenarSenas,
   PalabraDuplicadaError,
   RepositorioSena,
   Sena,
-  SenaNoEncontradaError
+  SenaNoEncontradaError,
+  validarSena
 } from "../dominio/sena.js";
 import { limpiarEspacios } from "../dominio/texto.js";
 import {
@@ -18,29 +25,45 @@ import {
 } from "../dominio/unidad.js";
 import { validarVideoMp4 } from "../dominio/videoMp4.js";
 
-function esquemaTexto(etiqueta: string, largoMaximo: number) {
+function esquemaTexto(sujeto: string, largoMaximo: number) {
   return z
-    .string({ error: `La ${etiqueta} es obligatoria` })
+    .string({ error: mensajeObligatorio(sujeto) })
     .transform(limpiarEspacios)
     .pipe(
       z
         .string()
-        .min(1, `La ${etiqueta} es obligatoria`)
-        .max(
-          largoMaximo,
-          `La ${etiqueta} no puede superar los ${largoMaximo} caracteres`
-        )
+        .min(1, mensajeObligatorio(sujeto))
+        .max(largoMaximo, mensajeLargoMaximo(sujeto, largoMaximo))
     );
 }
 
 export const esquemaRegistrarSena = z.object({
-  palabra: esquemaTexto("palabra", LARGO_MAXIMO_PALABRA),
-  descripcion: esquemaTexto("descripción", LARGO_MAXIMO_DESCRIPCION_SENA),
+  palabra: esquemaTexto("La palabra", LARGO_MAXIMO_PALABRA),
+  descripcion: esquemaTexto("La descripción", LARGO_MAXIMO_DESCRIPCION_SENA),
   unidadId: z
     .string({ error: "La unidad es obligatoria" })
     .trim()
     .min(1, "La unidad es obligatoria"),
   video: z.instanceof(Uint8Array, { error: "El video es obligatorio" })
+});
+
+/** Recibe la hora actual para rechazar fechas que todavía no llegan. */
+export function crearEsquemaValidarSena(ahora: Date) {
+  return z.object({
+    validador: esquemaTexto("El validador", LARGO_MAXIMO_VALIDADOR),
+    // abort: si el formato no es válido, no se compara con la fecha de hoy.
+    fecha: z.iso
+      .date({ error: "Escribe una fecha válida (AAAA-MM-DD)", abort: true })
+      .refine((fecha) => !esFechaFutura(fecha, ahora), {
+        error: "La fecha de validación no puede ser posterior a hoy"
+      })
+  });
+}
+
+export const esquemaCambiarEstadoSena = z.object({
+  estado: z.enum(["PUBLICADA", "OCULTA"], {
+    error: "El estado debe ser PUBLICADA u OCULTA"
+  })
 });
 
 export interface ResultadoListarSenas {
@@ -114,5 +137,32 @@ export class SenaServicio {
       throw new SenaNoEncontradaError(id);
     }
     return sena;
+  }
+
+  async validarSena(id: string, entrada: unknown): Promise<Sena> {
+    const actual = await this.obtenerSenaPorId(id);
+    const ahora = this.ahora();
+    const datos = crearEsquemaValidarSena(ahora).parse(entrada);
+    return this.guardarEstado(actual, validarSena(actual, datos, ahora));
+  }
+
+  async cambiarEstado(id: string, entrada: unknown): Promise<Sena> {
+    const actual = await this.obtenerSenaPorId(id);
+    const { estado } = esquemaCambiarEstadoSena.parse(entrada);
+    return this.guardarEstado(
+      actual,
+      cambiarEstadoSena(actual, estado, this.ahora())
+    );
+  }
+
+  private async guardarEstado(anterior: Sena, nueva: Sena): Promise<Sena> {
+    const guardada = await this.repositorioSena.actualizarEstado(
+      nueva,
+      anterior.estado
+    );
+    if (!guardada) {
+      throw new CambioEstadoNoPermitidoError();
+    }
+    return guardada;
   }
 }

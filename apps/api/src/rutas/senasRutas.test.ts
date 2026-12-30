@@ -60,6 +60,21 @@ describe("API HTTP /api/senas", () => {
     });
   }
 
+  function cambiar(
+    ruta: string,
+    cuerpo: unknown,
+    rol: RolCuenta = "administrador"
+  ): Promise<Response> {
+    return fetch(`${baseUrl}/api/senas/${ruta}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookies[rol] ?? ""
+      },
+      body: JSON.stringify(cuerpo)
+    });
+  }
+
   beforeAll(async () => {
     const cuentas = new RepositorioCuentaMemoria();
     const unidades = new RepositorioUnidadMemoria();
@@ -185,6 +200,59 @@ describe("API HTTP /api/senas", () => {
       crearFormulario({ unidadId: "familia" })
     );
     expect(enOtraUnidad.status).toBe(201);
+  });
+
+  it("valida, publica y oculta una seña, y responde 409 a los demás cambios", async () => {
+    const creada = await registrar(crearFormulario({ palabra: "Adiós" }));
+    const { id, validacion } = (await creada.json()) as Sena;
+    expect(validacion).toBeNull();
+    const datos = { validador: "Rosa Vega", fecha: "2026-12-01" };
+
+    const sinValidar = await cambiar(`${id}/estado`, { estado: "PUBLICADA" });
+    expect(sinValidar.status).toBe(409);
+    expect(await sinValidar.json()).toEqual({
+      error: "Registra quién validó la seña y la fecha antes de publicarla"
+    });
+
+    const validada = await cambiar(`${id}/validacion`, datos);
+    expect(validada.status).toBe(200);
+    expect(await validada.json()).toMatchObject({
+      estado: "VALIDADA",
+      validacion: datos
+    });
+    expect((await cambiar(`${id}/validacion`, datos)).status).toBe(409);
+
+    for (const estado of ["PUBLICADA", "OCULTA", "PUBLICADA"]) {
+      const res = await cambiar(`${id}/estado`, { estado });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ estado, validacion: datos });
+    }
+    const repetido = await cambiar(`${id}/estado`, { estado: "PUBLICADA" });
+    expect(repetido.status).toBe(409);
+  });
+
+  it("protege los cambios de estado y responde 400 o 404 según el caso", async () => {
+    for (const ruta of ["nada/validacion", "nada/estado"]) {
+      expect((await cambiar(ruta, {}, "docente")).status).toBe(403);
+      const sinSesion = await fetch(`${baseUrl}/api/senas/${ruta}`, {
+        method: "PATCH"
+      });
+      expect(sinSesion.status).toBe(401);
+      expect((await cambiar(ruta, {})).status).toBe(404);
+    }
+
+    const creada = await registrar(crearFormulario({ palabra: "Permiso" }));
+    const { id } = (await creada.json()) as Sena;
+    const res = await cambiar(`${id}/validacion`, {
+      validador: "Rosa Vega",
+      fecha: "2999-01-01"
+    });
+    expect(res.status).toBe(400);
+    const mensaje = "La fecha de validación no puede ser posterior a hoy";
+    expect(await res.json()).toEqual({
+      error: "Datos de entrada inválidos",
+      detalles: [{ campo: "fecha", mensaje }]
+    });
   });
 
   it("responde 400 si el formulario llega cortado y 404 si la seña no existe", async () => {

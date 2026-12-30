@@ -119,6 +119,10 @@ model Sena {
   videoArchivo       String     @unique @map("video_archivo") @db.VarChar(50)
   videoTamanoBytes   Int        @map("video_tamano_bytes")
   videoDuracionMs    Int        @map("video_duracion_ms")
+  /// Nombre de quien validó la seña (HU-06). Vacío mientras esté en BORRADOR.
+  validadoPor        String?    @map("validado_por") @db.VarChar(100)
+  /// Fecha de la validación, sin hora.
+  validadoEn         DateTime?  @map("validado_en") @db.Date
   creadoEn           DateTime   @default(now()) @map("creado_en")
   actualizadoEn      DateTime   @updatedAt @map("actualizado_en")
 
