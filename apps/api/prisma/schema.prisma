@@ -136,16 +136,20 @@ model Sena {
 
 /// Lección de una unidad, con 4 a 6 señas publicadas (HU-07 / T-41).
 model Leccion {
-  id            String        @id @default(uuid()) @db.Uuid
-  unidadId      String        @map("unidad_id") @db.Uuid
-  unidad        Unidad        @relation(fields: [unidadId], references: [id], onDelete: Restrict)
+  id                String        @id @default(uuid()) @db.Uuid
+  unidadId          String        @map("unidad_id") @db.Uuid
+  unidad            Unidad        @relation(fields: [unidadId], references: [id], onDelete: Restrict)
+  nombre            String        @db.VarChar(100)
+  /// Nombre en minúsculas y con sus tildes, para que no se repita en la unidad.
+  nombreNormalizado String        @map("nombre_normalizado") @db.VarChar(100)
   /// Posición dentro de la unidad, desde 1. Es el orden en que se desbloquea.
-  orden         Int
-  creadoEn      DateTime      @default(now()) @map("creado_en")
-  actualizadoEn DateTime      @updatedAt @map("actualizado_en")
-  senas         LeccionSena[]
+  orden             Int
+  creadoEn          DateTime      @default(now()) @map("creado_en")
+  actualizadoEn     DateTime      @updatedAt @map("actualizado_en")
+  senas             LeccionSena[]
 
   @@unique([unidadId, orden])
+  @@unique([unidadId, nombreNormalizado])
   @@map("lecciones")
 }
 

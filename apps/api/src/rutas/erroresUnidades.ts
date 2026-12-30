@@ -1,6 +1,7 @@
 import { Response } from "express";
 import { ZodError } from "zod";
 import {
+  LeccionDuplicadaError,
   LeccionNoEncontradaError,
   SenasLeccionInvalidasError
 } from "../dominio/leccion.js";
@@ -45,7 +46,10 @@ export function manejarErrorHttp(error: unknown, res: Response): void {
     return;
   }
 
-  if (error instanceof UnidadDuplicadaError) {
+  if (
+    error instanceof UnidadDuplicadaError ||
+    error instanceof LeccionDuplicadaError
+  ) {
     responderErrorCampo(res, 409, "nombre", error.message);
     return;
   }

@@ -1,9 +1,11 @@
 import {
   Leccion,
+  LeccionDuplicadaError,
   LeccionNueva,
   RepositorioLeccion
 } from "../dominio/leccion.js";
 import { OrdenOcupadoError } from "../dominio/orden.js";
+import { normalizarConTildes } from "../dominio/texto.js";
 import type { PrismaClient } from "../generated/prisma/client.js";
 import type { LeccionModel } from "../generated/prisma/models/Leccion.js";
 import { esErrorUnicoPrisma, esUuid } from "./utilidadesPrisma.js";
@@ -18,6 +20,7 @@ function aDominio(
   return {
     id: registro.id,
     unidadId: registro.unidadId,
+    nombre: registro.nombre,
     orden: registro.orden,
     senasIds: registro.senas.map(({ senaId }) => senaId),
     creadoEn: registro.creadoEn.toISOString(),
@@ -34,15 +37,19 @@ export class RepositorioLeccionPrisma implements RepositorioLeccion {
   constructor(private readonly prisma: PrismaClient) {}
 
   async crear(leccion: LeccionNueva): Promise<Leccion> {
+    const { unidadId } = leccion;
+    const nombreNormalizado = normalizarConTildes(leccion.nombre);
     try {
       const { _max } = await this.prisma.leccion.aggregate({
-        where: { unidadId: leccion.unidadId },
+        where: { unidadId },
         _max: { orden: true }
       });
       const creada = await this.prisma.leccion.create({
         data: {
           id: leccion.id,
-          unidadId: leccion.unidadId,
+          unidadId,
+          nombre: leccion.nombre,
+          nombreNormalizado,
           orden: (_max.orden ?? 0) + 1,
           creadoEn: new Date(leccion.creadoEn),
           actualizadoEn: new Date(leccion.actualizadoEn),
@@ -52,10 +59,14 @@ export class RepositorioLeccionPrisma implements RepositorioLeccion {
       });
       return aDominio(creada);
     } catch (error) {
-      if (esErrorUnicoPrisma(error)) {
-        throw new OrdenOcupadoError();
+      if (!esErrorUnicoPrisma(error)) {
+        throw error;
       }
-      throw error;
+      // Hay dos índices únicos en la unidad: el nombre y el orden.
+      const duplicada = await this.prisma.leccion.findUnique({
+        where: { unidadId_nombreNormalizado: { unidadId, nombreNormalizado } }
+      });
+      throw duplicada ? new LeccionDuplicadaError() : new OrdenOcupadoError();
     }
   }
 

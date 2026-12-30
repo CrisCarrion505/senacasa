@@ -129,8 +129,11 @@ describe("API HTTP /api/unidades y /api/lecciones", () => {
   it("crea, consulta, cambia y reordena lecciones", async () => {
     const ruta = `unidades/${unidad.id}/lecciones`;
     const creadas: LeccionConSenas[] = [];
-    for (const lista of [senasIds.slice(0, 4), senasIds]) {
-      const res = await pedir("POST", ruta, { senasIds: lista });
+    for (const [nombre, lista] of [
+      ["Vocales", senasIds.slice(0, 4)],
+      ["Repaso", senasIds]
+    ] as const) {
+      const res = await pedir("POST", ruta, { nombre, senasIds: lista });
       expect(res.status).toBe(201);
       creadas.push((await res.json()) as LeccionConSenas);
     }
@@ -153,18 +156,46 @@ describe("API HTTP /api/unidades y /api/lecciones", () => {
     ).json()) as ResultadoListarLecciones;
     expect(await orden.json()).toEqual(lista);
     expect(lista.total).toBe(2);
-    expect(lista.lecciones.map((l) => [l.orden, l.senas.length])).toEqual([
-      [1, 5],
-      [2, 4]
+    expect(
+      lista.lecciones.map((l) => [l.orden, l.nombre, l.senas.length])
+    ).toEqual([
+      [1, "Repaso", 5],
+      [2, "Vocales", 4]
     ]);
+
+    const repetida = await pedir("POST", ruta, {
+      nombre: "  VOCALES ",
+      senasIds
+    });
+    expect(repetida.status).toBe(409);
+    expect(await repetida.json()).toEqual({
+      error: "Ya existe una lección con ese nombre en la unidad",
+      detalles: [
+        {
+          campo: "nombre",
+          mensaje: "Ya existe una lección con ese nombre en la unidad"
+        }
+      ]
+    });
   });
 
   it("responde 400 con el campo que tiene el error", async () => {
     const casos: [string, string, unknown, string][] = [
       ["POST", "unidades", {}, "nombre"],
       ["PUT", "unidades/orden", { unidadesIds: [unidad.id] }, "unidadesIds"],
-      ["POST", `unidades/${unidad.id}/lecciones`, { senasIds: [] }, "senasIds"],
-      ["POST", `unidades/${unidad.id}/lecciones`, {}, "senasIds"],
+      [
+        "POST",
+        `unidades/${unidad.id}/lecciones`,
+        { nombre: "Vacía", senasIds: [] },
+        "senasIds"
+      ],
+      [
+        "POST",
+        `unidades/${unidad.id}/lecciones`,
+        { nombre: "Vacía" },
+        "senasIds"
+      ],
+      ["POST", `unidades/${unidad.id}/lecciones`, { senasIds }, "nombre"],
       [
         "PUT",
         `unidades/${unidad.id}/lecciones/orden`,
@@ -202,6 +233,7 @@ describe("API HTTP /api/unidades y /api/lecciones", () => {
       throw new OrdenOcupadoError();
     };
     const ocupado = await pedir("POST", `unidades/${unidad.id}/lecciones`, {
+      nombre: "Otra",
       senasIds
     });
     repositorioLeccion.crear = crear;

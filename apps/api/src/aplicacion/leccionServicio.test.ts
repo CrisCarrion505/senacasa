@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ZodError } from "zod";
 import {
+  LeccionDuplicadaError,
   LeccionNoEncontradaError,
   SenasLeccionInvalidasError
 } from "../dominio/leccion.js";
@@ -50,16 +51,24 @@ describe("LeccionServicio", () => {
 
   it.each([4, 5, 6])("crea una lección con %i señas", async (cantidad) => {
     const leccion = await servicio.crearLeccion("letras", {
+      nombre: "  Las   vocales ",
       senasIds: ids.slice(0, cantidad)
     });
-    expect(leccion).toMatchObject({ unidadId: "letras", orden: 1 });
+    expect(leccion).toMatchObject({
+      unidadId: "letras",
+      nombre: "Las vocales",
+      orden: 1
+    });
     expect(leccion.senas).toHaveLength(cantidad);
     expect(await servicio.obtenerLeccionPorId(leccion.id)).toEqual(leccion);
   });
 
   it.each([0, 3, 7])("rechaza una lección con %i señas", async (cantidad) => {
     await expect(
-      servicio.crearLeccion("letras", { senasIds: ids.slice(0, cantidad) })
+      servicio.crearLeccion("letras", {
+        nombre: "Vocales",
+        senasIds: ids.slice(0, cantidad)
+      })
     ).rejects.toThrow("La lección debe tener de 4 a 6 señas");
     expect((await servicio.listarLecciones("letras")).total).toBe(0);
   });
@@ -75,6 +84,7 @@ describe("LeccionServicio", () => {
       );
       await expect(
         servicio.crearLeccion("letras", {
+          nombre: "Vocales",
           senasIds: [...ids.slice(0, 3), otra]
         })
       ).rejects.toThrow("Sin publicar: Zeta");
@@ -86,6 +96,7 @@ describe("LeccionServicio", () => {
     for (const cuarta of [ids[0], "no-existe", ajena]) {
       await expect(
         servicio.crearLeccion("letras", {
+          nombre: "Vocales",
           senasIds: [...ids.slice(0, 3), cuarta]
         })
       ).rejects.toThrow(SenasLeccionInvalidasError);
@@ -101,16 +112,50 @@ describe("LeccionServicio", () => {
       "Agua",
       "Arroz"
     ]);
-    const primera = await servicio.crearLeccion("letras", { senasIds });
-    const segunda = await servicio.crearLeccion("letras", { senasIds });
-    const deComida = await servicio.crearLeccion("comida", { senasIds: pan });
+    const primera = await servicio.crearLeccion("letras", {
+      nombre: "Inicio",
+      senasIds
+    });
+    const segunda = await servicio.crearLeccion("letras", {
+      nombre: "Repaso",
+      senasIds
+    });
+    const deComida = await servicio.crearLeccion("comida", {
+      nombre: "Inicio",
+      senasIds: pan
+    });
     expect([primera.orden, segunda.orden, deComida.orden]).toEqual([1, 2, 1]);
+  });
+
+  it("no repite el nombre en la unidad, sin distinguir mayúsculas ni espacios", async () => {
+    const senasIds = ids.slice(0, 4);
+    await servicio.crearLeccion("letras", { nombre: "Las vocales", senasIds });
+    await expect(
+      servicio.crearLeccion("letras", {
+        nombre: "  LAS   vocales ",
+        senasIds
+      })
+    ).rejects.toThrow(LeccionDuplicadaError);
+
+    const { total, lecciones } = await servicio.listarLecciones("letras");
+    expect(total).toBe(1);
+    expect(lecciones[0]?.nombre).toBe("Las vocales");
+  });
+
+  it("rechaza un nombre vacío o demasiado largo", async () => {
+    const senasIds = ids.slice(0, 4);
+    for (const nombre of [undefined, "  ", "a".repeat(101)]) {
+      await expect(
+        servicio.crearLeccion("letras", { nombre, senasIds })
+      ).rejects.toThrow(ZodError);
+    }
   });
 
   it("reordena las lecciones de una unidad", async () => {
     const lecciones: string[] = [];
     for (let i = 0; i < 3; i++) {
       const { id } = await servicio.crearLeccion("letras", {
+        nombre: `Parte ${i}`,
         senasIds: ids.slice(i, i + 4)
       });
       lecciones.push(id);
@@ -138,6 +183,7 @@ describe("LeccionServicio", () => {
 
   it("cambia y reordena las señas de una lección con las mismas reglas", async () => {
     const { id } = await servicio.crearLeccion("letras", {
+      nombre: "Vocales",
       senasIds: ["a", "b", "c", "d"]
     });
     const reordenada = await servicio.cambiarSenas(id, {
@@ -163,6 +209,7 @@ describe("LeccionServicio", () => {
       new AlmacenVideosMemoria()
     );
     const { id } = await servicio.crearLeccion("letras", {
+      nombre: "Vocales",
       senasIds: ["a", "b", "c", "d"]
     });
 

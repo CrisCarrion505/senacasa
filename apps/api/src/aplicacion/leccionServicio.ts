@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   cambiarSenasLeccion,
   crearEntidadLeccion,
+  LARGO_MAXIMO_NOMBRE_LECCION,
   Leccion,
   LeccionNoEncontradaError,
   RepositorioLeccion
@@ -16,13 +17,17 @@ import {
   RepositorioUnidad,
   UnidadNoEncontradaError
 } from "../dominio/unidad.js";
-import { esquemaIds } from "./esquemas.js";
+import { esquemaIds, esquemaTexto } from "./esquemas.js";
 
 const MENSAJE_ORDEN =
   "Envía todas las lecciones de la unidad, una sola vez cada una";
 
 export const esquemaSenasLeccion = z.object({
   senasIds: esquemaIds("Envía la lista de señas de la lección")
+});
+
+export const esquemaCrearLeccion = esquemaSenasLeccion.extend({
+  nombre: esquemaTexto("El nombre de la lección", LARGO_MAXIMO_NOMBRE_LECCION)
 });
 
 export const esquemaReordenarLecciones = z.object({
@@ -58,10 +63,10 @@ export class LeccionServicio {
     entrada: unknown
   ): Promise<LeccionConSenas> {
     await this.comprobarUnidad(unidadId);
-    const { senasIds } = esquemaSenasLeccion.parse(entrada);
+    const datos = esquemaCrearLeccion.parse(entrada);
     const senasUnidad = await this.repositorioSena.listar(unidadId);
     const leccion = await this.repositorioLeccion.crear(
-      crearEntidadLeccion(randomUUID(), unidadId, senasIds, senasUnidad)
+      crearEntidadLeccion(randomUUID(), { ...datos, unidadId }, senasUnidad)
     );
     return agregarSenas(leccion, senasUnidad);
   }

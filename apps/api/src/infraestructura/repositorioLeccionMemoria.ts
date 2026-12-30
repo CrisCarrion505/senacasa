@@ -1,8 +1,10 @@
 import {
   Leccion,
+  LeccionDuplicadaError,
   LeccionNueva,
   RepositorioLeccion
 } from "../dominio/leccion.js";
+import { normalizarConTildes } from "../dominio/texto.js";
 
 function copiar(leccion: Leccion): Leccion {
   return { ...leccion, senasIds: [...leccion.senasIds] };
@@ -13,6 +15,10 @@ export class RepositorioLeccionMemoria implements RepositorioLeccion {
 
   async crear(leccion: LeccionNueva): Promise<Leccion> {
     const deLaUnidad = await this.listar(leccion.unidadId);
+    const buscado = normalizarConTildes(leccion.nombre);
+    if (deLaUnidad.some((l) => normalizarConTildes(l.nombre) === buscado)) {
+      throw new LeccionDuplicadaError();
+    }
     const creada = { ...leccion, orden: (deLaUnidad.at(-1)?.orden ?? 0) + 1 };
     this.lecciones.set(creada.id, copiar(creada));
     return copiar(creada);

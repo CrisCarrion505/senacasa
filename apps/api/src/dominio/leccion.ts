@@ -1,5 +1,6 @@
 import { Sena } from "./sena.js";
 
+export const LARGO_MAXIMO_NOMBRE_LECCION = 100;
 export const MINIMO_SENAS_LECCION = 4;
 export const MAXIMO_SENAS_LECCION = 6;
 
@@ -7,6 +8,8 @@ export const MAXIMO_SENAS_LECCION = 6;
 export interface Leccion {
   id: string;
   unidadId: string;
+  /** Único dentro de la unidad. */
+  nombre: string;
   /** Posición dentro de la unidad, desde 1. Es el orden en que se desbloquea. */
   orden: number;
   /** En el orden en que se aprenden. */
@@ -17,6 +20,13 @@ export interface Leccion {
 
 /** Lección por guardar: el orden lo asigna el repositorio. */
 export type LeccionNueva = Omit<Leccion, "orden">;
+
+/** Datos para crear una lección; el nombre ya llega validado y sin espacios de más. */
+export interface DatosCrearLeccion {
+  unidadId: string;
+  nombre: string;
+  senasIds: string[];
+}
 
 /** Puerto de persistencia de lecciones (DIP / Repository). */
 export interface RepositorioLeccion {
@@ -36,6 +46,13 @@ export class SenasLeccionInvalidasError extends Error {
   constructor(mensaje: string) {
     super(mensaje);
     this.name = "SenasLeccionInvalidasError";
+  }
+}
+
+export class LeccionDuplicadaError extends Error {
+  constructor(mensaje = "Ya existe una lección con ese nombre en la unidad") {
+    super(mensaje);
+    this.name = "LeccionDuplicadaError";
   }
 }
 
@@ -81,17 +98,17 @@ export function validarSenasLeccion(
 
 export function crearEntidadLeccion(
   id: string,
-  unidadId: string,
-  senasIds: string[],
+  datos: DatosCrearLeccion,
   senasUnidad: Sena[],
   ahora: Date = new Date()
 ): LeccionNueva {
-  validarSenasLeccion(senasIds, senasUnidad);
+  validarSenasLeccion(datos.senasIds, senasUnidad);
   const marcaTiempo = ahora.toISOString();
   return {
     id,
-    unidadId,
-    senasIds: [...senasIds],
+    unidadId: datos.unidadId,
+    nombre: datos.nombre,
+    senasIds: [...datos.senasIds],
     creadoEn: marcaTiempo,
     actualizadoEn: marcaTiempo
   };
