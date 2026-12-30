@@ -5,7 +5,8 @@ ADD COLUMN "nombre_normalizado" VARCHAR(100);
 -- Las lecciones que ya existen se llaman "Lección 1", "Lección 2"... según su orden
 UPDATE "lecciones"
 SET "nombre" = 'Lección ' || "orden",
-    "nombre_normalizado" = 'lección ' || "orden";
+    "nombre_normalizado" = 'lección ' || "orden"
+WHERE "nombre" IS NULL;
 
 -- AlterTable
 ALTER TABLE "lecciones" ALTER COLUMN "nombre" SET NOT NULL,
