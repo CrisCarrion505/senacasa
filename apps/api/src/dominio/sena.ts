@@ -1,4 +1,8 @@
-import { limpiarEspacios } from "./texto.js";
+import {
+  limpiarEspacios,
+  mensajeLargoMaximo,
+  mensajeObligatorio
+} from "./texto.js";
 
 export const ESTADOS_SENA = [
   "BORRADOR",
@@ -112,18 +116,6 @@ export class CambioEstadoNoPermitidoError extends Error {
     super(mensaje);
     this.name = "CambioEstadoNoPermitidoError";
   }
-}
-
-/** `sujeto` incluye el artículo: "La palabra", "El validador". */
-export function mensajeObligatorio(sujeto: string): string {
-  return `${sujeto} es ${sujeto.startsWith("El ") ? "obligatorio" : "obligatoria"}`;
-}
-
-export function mensajeLargoMaximo(
-  sujeto: string,
-  largoMaximo: number
-): string {
-  return `${sujeto} no puede superar los ${largoMaximo} caracteres`;
 }
 
 function validarTexto(

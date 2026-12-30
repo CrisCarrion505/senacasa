@@ -94,38 +94,71 @@ enum EstadoSena {
 
 /// Unidad temática que agrupa señas (HU-07).
 model Unidad {
-  id                String   @id @default(uuid()) @db.Uuid
-  nombre            String   @db.VarChar(100)
+  id                String    @id @default(uuid()) @db.Uuid
+  nombre            String    @db.VarChar(100)
   /// Nombre en minúsculas y con sus tildes, para que no se repita.
-  nombreNormalizado String   @unique @map("nombre_normalizado") @db.VarChar(100)
-  creadoEn          DateTime @default(now()) @map("creado_en")
-  actualizadoEn     DateTime @updatedAt @map("actualizado_en")
+  nombreNormalizado String    @unique @map("nombre_normalizado") @db.VarChar(100)
+  /// Posición entre las unidades, desde 1.
+  orden             Int       @unique
+  creadoEn          DateTime  @default(now()) @map("creado_en")
+  actualizadoEn     DateTime  @updatedAt @map("actualizado_en")
   senas             Sena[]
+  lecciones         Leccion[]
 
   @@map("unidades")
 }
 
 /// Seña con su video MP4 (HU-05 / T-37). El archivo vive en el volumen de videos.
 model Sena {
-  id                 String     @id @default(uuid()) @db.Uuid
-  unidadId           String     @map("unidad_id") @db.Uuid
-  unidad             Unidad     @relation(fields: [unidadId], references: [id], onDelete: Restrict)
-  palabra            String     @db.VarChar(60)
+  id                 String        @id @default(uuid()) @db.Uuid
+  unidadId           String        @map("unidad_id") @db.Uuid
+  unidad             Unidad        @relation(fields: [unidadId], references: [id], onDelete: Restrict)
+  palabra            String        @db.VarChar(60)
   /// Palabra en minúsculas y con sus tildes (papa y papá son distintas).
-  palabraNormalizada String     @map("palabra_normalizada") @db.VarChar(60)
-  descripcion        String     @db.VarChar(300)
-  estado             EstadoSena @default(BORRADOR)
+  palabraNormalizada String        @map("palabra_normalizada") @db.VarChar(60)
+  descripcion        String        @db.VarChar(300)
+  estado             EstadoSena    @default(BORRADOR)
   /// Nombre del archivo dentro del volumen: <uuid>.mp4.
-  videoArchivo       String     @unique @map("video_archivo") @db.VarChar(50)
-  videoTamanoBytes   Int        @map("video_tamano_bytes")
-  videoDuracionMs    Int        @map("video_duracion_ms")
+  videoArchivo       String        @unique @map("video_archivo") @db.VarChar(50)
+  videoTamanoBytes   Int           @map("video_tamano_bytes")
+  videoDuracionMs    Int           @map("video_duracion_ms")
   /// Nombre de quien validó la seña (HU-06). Vacío mientras esté en BORRADOR.
-  validadoPor        String?    @map("validado_por") @db.VarChar(100)
+  validadoPor        String?       @map("validado_por") @db.VarChar(100)
   /// Fecha de la validación, sin hora.
-  validadoEn         DateTime?  @map("validado_en") @db.Date
-  creadoEn           DateTime   @default(now()) @map("creado_en")
-  actualizadoEn      DateTime   @updatedAt @map("actualizado_en")
+  validadoEn         DateTime?     @map("validado_en") @db.Date
+  creadoEn           DateTime      @default(now()) @map("creado_en")
+  actualizadoEn      DateTime      @updatedAt @map("actualizado_en")
+  lecciones          LeccionSena[]
 
   @@unique([unidadId, palabraNormalizada])
   @@map("senas")
+}
+
+/// Lección de una unidad, con 4 a 6 señas publicadas (HU-07 / T-41).
+model Leccion {
+  id            String        @id @default(uuid()) @db.Uuid
+  unidadId      String        @map("unidad_id") @db.Uuid
+  unidad        Unidad        @relation(fields: [unidadId], references: [id], onDelete: Restrict)
+  /// Posición dentro de la unidad, desde 1. Es el orden en que se desbloquea.
+  orden         Int
+  creadoEn      DateTime      @default(now()) @map("creado_en")
+  actualizadoEn DateTime      @updatedAt @map("actualizado_en")
+  senas         LeccionSena[]
+
+  @@unique([unidadId, orden])
+  @@map("lecciones")
+}
+
+/// Seña de una lección y su posición. RESTRICT impide borrar una seña en uso.
+model LeccionSena {
+  leccionId String  @map("leccion_id") @db.Uuid
+  leccion   Leccion @relation(fields: [leccionId], references: [id], onDelete: Cascade)
+  senaId    String  @map("sena_id") @db.Uuid
+  sena      Sena    @relation(fields: [senaId], references: [id], onDelete: Restrict)
+  /// Posición dentro de la lección, desde 1.
+  posicion  Int
+
+  @@id([leccionId, senaId])
+  @@unique([leccionId, posicion])
+  @@map("lecciones_senas")
 }

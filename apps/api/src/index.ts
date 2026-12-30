@@ -4,6 +4,7 @@ import { AlmacenVideosDisco } from "./infraestructura/almacenVideosDisco.js";
 import { crearClientePrisma } from "./infraestructura/prisma.js";
 import { RepositorioBloqueoLoginPrisma } from "./infraestructura/repositorioBloqueoLoginPrisma.js";
 import { RepositorioCuentaPrisma } from "./infraestructura/repositorioCuentaPrisma.js";
+import { RepositorioLeccionPrisma } from "./infraestructura/repositorioLeccionPrisma.js";
 import { RepositorioPerfilPrisma } from "./infraestructura/repositorioPerfilPrisma.js";
 import { RepositorioSenaPrisma } from "./infraestructura/repositorioSenaPrisma.js";
 import { RepositorioSesionPrisma } from "./infraestructura/repositorioSesionPrisma.js";
@@ -16,6 +17,7 @@ const repositorioBloqueoLogin = new RepositorioBloqueoLoginPrisma(prisma);
 const repositorioPerfil = new RepositorioPerfilPrisma(prisma);
 const repositorioSena = new RepositorioSenaPrisma(prisma);
 const repositorioUnidad = new RepositorioUnidadPrisma(prisma);
+const repositorioLeccion = new RepositorioLeccionPrisma(prisma);
 const almacenVideos = new AlmacenVideosDisco(
   process.env.VIDEOS_DIR || "videos"
 );
@@ -30,7 +32,8 @@ const app = crearApp(
   repositorioPerfil,
   repositorioSena,
   repositorioUnidad,
-  almacenVideos
+  almacenVideos,
+  repositorioLeccion
 );
 const PORT = Number(process.env.PORT) || 3000;
 
