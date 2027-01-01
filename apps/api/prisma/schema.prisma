@@ -33,6 +33,21 @@ model Usuario {
   debeCambiarClave Boolean  @default(true) @map("debe_cambiar_clave")
   creadoEn         DateTime @default(now()) @map("creado_en")
   actualizadoEn    DateTime @updatedAt @map("actualizado_en")
+  sesiones         Sesion[]
 
   @@map("usuarios")
+}
+
+/// Sesión activa de un usuario autenticado (HU-01).
+model Sesion {
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique @map("token_hash") @db.VarChar(64)
+  usuarioId String   @map("usuario_id") @db.Uuid
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  creadaEn  DateTime @default(now()) @map("creada_en")
+  expiraEn  DateTime @map("expira_en")
+
+  @@index([usuarioId])
+  @@index([expiraEn])
+  @@map("sesiones")
 }

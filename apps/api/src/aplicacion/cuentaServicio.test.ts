@@ -152,4 +152,29 @@ describe("CuentaServicio", () => {
       servicio.restablecerContrasena("id-inexistente")
     ).rejects.toThrow(CuentaNoEncontradaError);
   });
+
+  it("revoca las sesiones activas al desactivar la cuenta o restablecer la contraseña", async () => {
+    const repo = new RepositorioCuentaMemoria();
+    const revocadas: string[] = [];
+    const servicio = new CuentaServicio(repo, {
+      revocarSesionesDeUsuario: async (usuarioId) => {
+        revocadas.push(usuarioId);
+      }
+    });
+
+    const { cuenta } = await servicio.crearCuenta({
+      nombre: "Elena",
+      correo: "elena@ejemplo.com",
+      rol: "familiar"
+    });
+
+    await servicio.cambiarEstado(cuenta.id, { activa: true });
+    expect(revocadas).toEqual([]);
+
+    await servicio.cambiarEstado(cuenta.id, { activa: false });
+    expect(revocadas).toEqual([cuenta.id]);
+
+    await servicio.restablecerContrasena(cuenta.id);
+    expect(revocadas).toEqual([cuenta.id, cuenta.id]);
+  });
 });
