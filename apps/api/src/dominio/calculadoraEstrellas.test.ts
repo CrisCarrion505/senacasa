@@ -1,9 +1,7 @@
-
 import { describe, it, expect } from "vitest";
 import { calcularEstrellas } from "./calculadoraEstrellas.js";
 
 describe("Pruebas de la calculadora de estrellas", () => {
-
   it("Debe asignar 3 estrellas con 90 puntos", () => {
     expect(calcularEstrellas(90)).toBe(3);
   });
@@ -23,5 +21,4 @@ describe("Pruebas de la calculadora de estrellas", () => {
   it("Debe rechazar porcentajes mayores a 100", () => {
     expect(() => calcularEstrellas(110)).toThrow();
   });
-
 });

@@ -1,4 +1,3 @@
-
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -7,15 +6,9 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "html"],
 
-      include: [
-        "src/dominio/**/*.ts",
-        "src/aplicacion/**/*.ts"
-      ],
+      include: ["src/dominio/**/*.ts", "src/aplicacion/**/*.ts"],
 
-      exclude: [
-        "**/*.test.ts",
-        "**/*.spec.ts"
-      ],
+      exclude: ["**/*.test.ts", "**/*.spec.ts"],
 
       thresholds: {
         statements: 70,

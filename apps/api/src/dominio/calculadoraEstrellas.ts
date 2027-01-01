@@ -1,6 +1,4 @@
-
 export function calcularEstrellas(porcentaje: number): number {
-
   if (!Number.isFinite(porcentaje) || porcentaje < 0 || porcentaje > 100) {
     throw new Error("Porcentaje inválido");
   }

@@ -1,0 +1,86 @@
+# Integración continua de SeñaCasa (HT-03, T-18 / SCRUM-65).
+# Corre en cada pull request y en cada push a develop o main.
+# Si falla ESLint, Prettier, las pruebas o la compilación, el check queda en rojo
+# y la protección de ramas impide integrar el pull request.
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+# Si llegan commits nuevos al mismo pull request, cancela la ejecución anterior
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API (lint, formato, pruebas y compilación)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v6
+
+      - name: Instalar Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+
+      # --ignore-scripts: no ejecuta scripts de instalación de terceros (regla de seguridad de SonarCloud)
+      - name: Instalar dependencias
+        run: npm ci --ignore-scripts
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Prettier
+        run: npm run format:check
+
+      - name: Pruebas con cobertura (mínimo 70 %)
+        run: npm run test:coverage
+
+      - name: Compilar TypeScript
+        run: npm run build
+
+  web:
+    name: Web (lint, formato, pruebas y compilación)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v6
+
+      - name: Instalar Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      # --ignore-scripts: no ejecuta scripts de instalación de terceros (regla de seguridad de SonarCloud)
+      - name: Instalar dependencias
+        run: npm ci --ignore-scripts
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Prettier
+        run: npm run format:check
+
+      - name: Pruebas
+        run: npm test
+
+      - name: Compilar (tipos y build de Vite)
+        run: npm run build
