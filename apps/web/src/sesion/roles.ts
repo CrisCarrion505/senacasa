@@ -33,6 +33,7 @@ export const MENU_POR_ROL: Record<Rol, OpcionMenu[]> = {
     { ruta: '/app', etiqueta: 'Mi panel', icono: '🏠' },
     { ruta: '/app/admin/cuentas', etiqueta: 'Cuentas', icono: '👤' },
     { ruta: '/app/admin/grupos', etiqueta: 'Grupos', icono: '🗂️' },
+    { ruta: '/app/admin/senas', etiqueta: 'Señas', icono: '🎬' },
     { ruta: '/app/admin/reportes', etiqueta: 'Reportes', icono: '📊' },
   ],
 }
