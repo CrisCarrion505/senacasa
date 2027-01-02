@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErrorApi } from '../../api/clienteApi.ts'
 import type { EstadoSena, Sena } from '../../senas/sena.ts'
+import { estadoSesionDePrueba } from '../../pruebas/sesionDePrueba.ts'
 import { ContextoSesion } from '../../sesion/contextoSesion.ts'
 import type { Rol } from '../../sesion/roles.ts'
 import type { Unidad } from '../../unidades/unidad.ts'
@@ -52,7 +53,7 @@ const liberarUrl = vi.fn()
 function mostrar(rol: Rol = 'administrador') {
   return render(
     <MemoryRouter>
-      <ContextoSesion value={{ nombre: 'Prueba', rol, cambiarRol: () => {} }}>
+      <ContextoSesion value={estadoSesionDePrueba(rol)}>
         <PaginaSenas />
       </ContextoSesion>
     </MemoryRouter>,
