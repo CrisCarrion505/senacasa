@@ -51,3 +51,14 @@ model Sesion {
   @@index([expiraEn])
   @@map("sesiones")
 }
+
+/// Registro de intentos fallidos y bloqueo temporal por correo (HU-01 / T-29).
+model BloqueoLogin {
+  correo           String     @id @db.VarChar(254)
+  intentosFallidos DateTime[] @map("intentos_fallidos")
+  bloqueadoHasta   DateTime?  @map("bloqueado_hasta")
+  actualizadoEn    DateTime   @updatedAt @map("actualizado_en")
+
+  @@index([bloqueadoHasta])
+  @@map("bloqueos_login")
+}

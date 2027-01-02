@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ZodError } from "zod";
+import { DemasiadosIntentosError } from "../dominio/bloqueoLogin.js";
 import {
   CredencialesInvalidasError,
   CuentaDesactivadaError,
@@ -7,9 +8,11 @@ import {
   SesionNoValidaError
 } from "../dominio/sesion.js";
 import { hashearTokenSesion } from "../dominio/seguridadSesion.js";
+import { RepositorioBloqueoLoginMemoria } from "../infraestructura/repositorioBloqueoLoginMemoria.js";
 import { RepositorioCuentaMemoria } from "../infraestructura/repositorioCuentaMemoria.js";
 import { RepositorioSesionMemoria } from "../infraestructura/repositorioSesionMemoria.js";
 import { AutenticacionServicio } from "./autenticacionServicio.js";
+import { ControladorBloqueoLogin } from "./controladorBloqueoLogin.js";
 import { CuentaServicio } from "./cuentaServicio.js";
 
 describe("AutenticacionServicio", () => {
@@ -204,5 +207,107 @@ describe("AutenticacionServicio", () => {
     await expect(
       authServicio.obtenerUsuarioAutenticado("token-inexistente")
     ).rejects.toThrow(SesionNoValidaError);
+  });
+
+  it("bloquea temporalmente tras 5 intentos fallidos en 15 min sin revelar si el correo existe", async () => {
+    const repoCuentas = new RepositorioCuentaMemoria();
+    const repoSesiones = new RepositorioSesionMemoria();
+    const repoBloqueos = new RepositorioBloqueoLoginMemoria();
+    const cuentaServicio = new CuentaServicio(repoCuentas, {
+      generarContrasena: () => "ClaveValida26"
+    });
+
+    let reloj = new Date("2026-12-27T09:00:00.000Z");
+    const politicaBloqueo = new ControladorBloqueoLogin(repoBloqueos);
+    const authServicio = new AutenticacionServicio(repoCuentas, repoSesiones, {
+      ahora: () => reloj,
+      politicaBloqueo
+    });
+
+    await cuentaServicio.crearCuenta({
+      nombre: "Rosa",
+      correo: "rosa@ueec.edu.ec",
+      rol: "familiar"
+    });
+
+    // 4 fallos + 1.º al 5.º en correo existente
+    for (let i = 0; i < 4; i += 1) {
+      await expect(
+        authServicio.iniciarSesion({
+          correo: "rosa@ueec.edu.ec",
+          contrasena: "Mala"
+        })
+      ).rejects.toThrow(CredencialesInvalidasError);
+    }
+
+    let errorExistente: unknown;
+    try {
+      await authServicio.iniciarSesion({
+        correo: "rosa@ueec.edu.ec",
+        contrasena: "Mala"
+      });
+    } catch (error) {
+      errorExistente = error;
+    }
+
+    // Mismo flujo para correo inexistente: mismo error y mensaje genérico
+    for (let i = 0; i < 4; i += 1) {
+      await expect(
+        authServicio.iniciarSesion({
+          correo: "noexiste@ueec.edu.ec",
+          contrasena: "Mala"
+        })
+      ).rejects.toThrow(CredencialesInvalidasError);
+    }
+
+    let errorInexistente: unknown;
+    try {
+      await authServicio.iniciarSesion({
+        correo: "noexiste@ueec.edu.ec",
+        contrasena: "Mala"
+      });
+    } catch (error) {
+      errorInexistente = error;
+    }
+
+    expect(errorExistente).toBeInstanceOf(DemasiadosIntentosError);
+    expect(errorInexistente).toBeInstanceOf(DemasiadosIntentosError);
+    expect((errorExistente as Error).message).toBe(
+      (errorInexistente as Error).message
+    );
+
+    // Durante el bloqueo, incluso con la contraseña correcta se rechaza
+    reloj = new Date("2026-12-27T09:10:00.000Z");
+    await expect(
+      authServicio.iniciarSesion({
+        correo: "rosa@ueec.edu.ec",
+        contrasena: "ClaveValida26"
+      })
+    ).rejects.toThrow(DemasiadosIntentosError);
+
+    // Tras 15 min el bloqueo expira y el ingreso exitoso reinicia el contador
+    reloj = new Date("2026-12-27T09:15:00.000Z");
+    const loginExitoso = await authServicio.iniciarSesion({
+      correo: "rosa@ueec.edu.ec",
+      contrasena: "ClaveValida26"
+    });
+    expect(loginExitoso.usuario.nombre).toBe("Rosa");
+
+    // 3 fallos seguidos de 1 acierto reinician la cuenta de fallos
+    for (let i = 0; i < 3; i += 1) {
+      await expect(
+        authServicio.iniciarSesion({
+          correo: "rosa@ueec.edu.ec",
+          contrasena: "Mala"
+        })
+      ).rejects.toThrow(CredencialesInvalidasError);
+    }
+    await expect(
+      authServicio.iniciarSesion({
+        correo: "rosa@ueec.edu.ec",
+        contrasena: "ClaveValida26"
+      })
+    ).resolves.toMatchObject({ usuario: { nombre: "Rosa" } });
+    expect(await repoBloqueos.obtenerPorCorreo("rosa@ueec.edu.ec")).toBeNull();
   });
 });

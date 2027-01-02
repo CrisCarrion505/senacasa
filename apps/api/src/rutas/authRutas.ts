@@ -1,6 +1,7 @@
 import { Request, Response, Router } from "express";
 import { ZodError } from "zod";
 import { AutenticacionServicio } from "../aplicacion/autenticacionServicio.js";
+import { DemasiadosIntentosError } from "../dominio/bloqueoLogin.js";
 import {
   CredencialesInvalidasError,
   CuentaDesactivadaError,
@@ -36,6 +37,12 @@ function manejarErrorHttp(
 
   if (error instanceof CredencialesInvalidasError) {
     res.status(401).json({ error: error.message });
+    return;
+  }
+
+  if (error instanceof DemasiadosIntentosError) {
+    res.setHeader("Retry-After", String(error.segundosRestantes));
+    res.status(429).json({ error: error.message });
     return;
   }
 
