@@ -1,4 +1,5 @@
 import {
+  EstadoSena,
   PalabraDuplicadaError,
   RepositorioSena,
   Sena
@@ -7,6 +8,11 @@ import { normalizarConTildes } from "../dominio/texto.js";
 import type { PrismaClient } from "../generated/prisma/client.js";
 import type { SenaModel } from "../generated/prisma/models/Sena.js";
 import { esErrorUnicoPrisma, esUuid } from "./utilidadesPrisma.js";
+
+/** Una columna DATE llega como medianoche UTC; se queda solo con AAAA-MM-DD. */
+function aFecha(valor: Date): string {
+  return valor.toISOString().slice(0, 10);
+}
 
 function aDominio(registro: SenaModel): Sena {
   return {
@@ -20,6 +26,13 @@ function aDominio(registro: SenaModel): Sena {
       tamanoBytes: registro.videoTamanoBytes,
       duracionMs: registro.videoDuracionMs
     },
+    validacion:
+      registro.validadoPor !== null && registro.validadoEn !== null
+        ? {
+            validador: registro.validadoPor,
+            fecha: aFecha(registro.validadoEn)
+          }
+        : null,
     creadoEn: registro.creadoEn.toISOString(),
     actualizadoEn: registro.actualizadoEn.toISOString()
   };
@@ -90,5 +103,23 @@ export class RepositorioSenaPrisma implements RepositorioSena {
 
     const registros = await this.prisma.sena.findMany({ where: { unidadId } });
     return registros.map(aDominio);
+  }
+
+  async actualizarEstado(
+    sena: Sena,
+    estadoAnterior: EstadoSena
+  ): Promise<Sena | null> {
+    // El estado anterior va en el filtro: si dos peticiones llegan a la vez,
+    // solo la primera encuentra la fila.
+    const [actualizada] = await this.prisma.sena.updateManyAndReturn({
+      where: { id: sena.id, estado: estadoAnterior },
+      data: {
+        estado: sena.estado,
+        validadoPor: sena.validacion?.validador ?? null,
+        validadoEn: sena.validacion ? new Date(sena.validacion.fecha) : null,
+        actualizadoEn: new Date(sena.actualizadoEn)
+      }
+    });
+    return actualizada ? aDominio(actualizada) : null;
   }
 }

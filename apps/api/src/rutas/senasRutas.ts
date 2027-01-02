@@ -3,6 +3,7 @@ import multer from "multer";
 import { ZodError } from "zod";
 import { SenaServicio } from "../aplicacion/senaServicio.js";
 import {
+  CambioEstadoNoPermitidoError,
   ErrorDominioSena,
   PalabraDuplicadaError,
   SenaNoEncontradaError
@@ -68,6 +69,11 @@ function manejarErrorHttp(error: unknown, res: Response): void {
 
   if (error instanceof PalabraDuplicadaError) {
     responderErrorCampo(res, 409, "palabra", error.message);
+    return;
+  }
+
+  if (error instanceof CambioEstadoNoPermitidoError) {
+    res.status(409).json({ error: error.message });
     return;
   }
 
@@ -141,6 +147,24 @@ export function crearRutasSenas(servicio: SenaServicio): Router {
   router.get("/:id", async (req, res) => {
     try {
       const sena = await servicio.obtenerSenaPorId(req.params.id);
+      res.status(200).json(sena);
+    } catch (error) {
+      manejarErrorHttp(error, res);
+    }
+  });
+
+  router.patch("/:id/validacion", async (req, res) => {
+    try {
+      const sena = await servicio.validarSena(req.params.id, req.body);
+      res.status(200).json(sena);
+    } catch (error) {
+      manejarErrorHttp(error, res);
+    }
+  });
+
+  router.patch("/:id/estado", async (req, res) => {
+    try {
+      const sena = await servicio.cambiarEstado(req.params.id, req.body);
       res.status(200).json(sena);
     } catch (error) {
       manejarErrorHttp(error, res);

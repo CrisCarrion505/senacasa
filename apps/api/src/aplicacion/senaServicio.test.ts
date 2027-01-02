@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ZodError } from "zod";
 import {
+  CambioEstadoNoPermitidoError,
   PalabraDuplicadaError,
   SenaNoEncontradaError
 } from "../dominio/sena.js";
@@ -155,6 +156,102 @@ describe("SenaServicio", () => {
       "Tío"
     ]);
     expect((await servicio.listarSenas()).total).toBe(3);
+  });
+
+  describe("estados (HU-06)", () => {
+    const validacion = { validador: "Rosa Vega", fecha: "2026-12-30" };
+
+    beforeEach(() => {
+      servicio = new SenaServicio(repositorioSena, repositorioUnidad, almacen, {
+        ahora: () => new Date("2026-12-30T15:00:00.000Z")
+      });
+    });
+
+    it("recorre BORRADOR, VALIDADA, PUBLICADA, OCULTA y PUBLICADA sin perder la validación", async () => {
+      const { id } = await servicio.registrarSena(entrada());
+      expect(await servicio.validarSena(id, validacion)).toMatchObject({
+        estado: "VALIDADA",
+        validacion
+      });
+      for (const estado of ["PUBLICADA", "OCULTA", "PUBLICADA"]) {
+        await servicio.cambiarEstado(id, { estado });
+        expect(await servicio.obtenerSenaPorId(id)).toMatchObject({
+          estado,
+          validacion
+        });
+      }
+    });
+
+    it("no publica ni oculta un borrador", async () => {
+      const { id } = await servicio.registrarSena(entrada());
+      for (const estado of ["PUBLICADA", "OCULTA"]) {
+        await expect(servicio.cambiarEstado(id, { estado })).rejects.toThrow(
+          CambioEstadoNoPermitidoError
+        );
+      }
+      expect(await servicio.obtenerSenaPorId(id)).toMatchObject({
+        estado: "BORRADOR",
+        validacion: null
+      });
+    });
+
+    it("rechaza datos de validación incompletos, fechas imposibles o futuras", async () => {
+      const { id } = await servicio.registrarSena(entrada());
+      const casos: [unknown, string[]][] = [
+        [undefined, [""]],
+        [{}, ["validador", "fecha"]],
+        [{ ...validacion, validador: "  " }, ["validador"]],
+        [{ ...validacion, fecha: "2026-02-30" }, ["fecha"]],
+        [{ ...validacion, fecha: "30/12/2026" }, ["fecha"]],
+        [{ ...validacion, fecha: "2026-12-31" }, ["fecha"]]
+      ];
+      for (const [datos, campos] of casos) {
+        const error = await servicio
+          .validarSena(id, datos)
+          .catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(ZodError);
+        expect(
+          (error as ZodError).issues.map((issue) => issue.path.join("."))
+        ).toEqual(campos);
+      }
+      expect((await servicio.obtenerSenaPorId(id)).estado).toBe("BORRADOR");
+    });
+
+    it("solo permite pedir PUBLICADA u OCULTA", async () => {
+      const { id } = await servicio.registrarSena(entrada());
+      for (const estado of ["VALIDADA", "BORRADOR", undefined]) {
+        await expect(servicio.cambiarEstado(id, { estado })).rejects.toThrow(
+          ZodError
+        );
+      }
+    });
+
+    it("si dos validaciones llegan a la vez, solo se guarda la primera", async () => {
+      const { id } = await servicio.registrarSena(entrada());
+      const resultados = await Promise.allSettled([
+        servicio.validarSena(id, validacion),
+        servicio.validarSena(id, { ...validacion, validador: "Otra persona" })
+      ]);
+      expect(resultados.map((resultado) => resultado.status)).toEqual([
+        "fulfilled",
+        "rejected"
+      ]);
+      expect((resultados[1] as PromiseRejectedResult).reason).toBeInstanceOf(
+        CambioEstadoNoPermitidoError
+      );
+      expect((await servicio.obtenerSenaPorId(id)).validacion).toEqual(
+        validacion
+      );
+    });
+
+    it("avisa si la seña no existe", async () => {
+      await expect(servicio.validarSena("nada", validacion)).rejects.toThrow(
+        SenaNoEncontradaError
+      );
+      await expect(
+        servicio.cambiarEstado("nada", { estado: "OCULTA" })
+      ).rejects.toThrow(SenaNoEncontradaError);
+    });
   });
 
   it("avisa si la seña no existe", async () => {
