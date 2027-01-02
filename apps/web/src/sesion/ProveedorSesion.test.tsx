@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
-import { useEffect } from 'react'
-import { describe, expect, it } from 'vitest'
+import { useLayoutEffect } from 'react'
+import { beforeEach, describe, expect, it } from 'vitest'
 import type { UsuarioSesion } from '../autenticacion/autenticacion.ts'
 import { servicioAutenticacionFalso, usuarioDePrueba } from '../pruebas/sesionDePrueba.ts'
 import { useEstadoSesion, useSesion, type EstadoSesion } from './contextoSesion.ts'
@@ -12,13 +12,19 @@ const sesion = () => capturado.estado!
 
 function Sonda() {
   const estado = useEstadoSesion()
-  useEffect(() => {
+  // useLayoutEffect: queda guardado antes de que la prueba vea la pantalla actualizada.
+  useLayoutEffect(() => {
     capturado.estado = estado
   })
   return <p>Usuario: {estado.usuario?.nombre ?? 'ninguno'}</p>
 }
 
 describe('ProveedorSesion', () => {
+  // Sin esto, una prueba podría usar el estado que dejó la anterior.
+  beforeEach(() => {
+    capturado.estado = null
+  })
+
   it('muestra un estado de carga accesible mientras pregunta a /me', async () => {
     const servicio = servicioAutenticacionFalso()
     let responder: (usuario: UsuarioSesion | null) => void = () => {}
