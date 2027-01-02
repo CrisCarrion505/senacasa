@@ -10,6 +10,8 @@ export interface EstadoSesion {
   cerrarSesion: () => Promise<void>
   /** Vuelve a pedir /me, por ejemplo después de aceptar el consentimiento (T-34). */
   refrescar: () => Promise<void>
+  /** Guarda el consentimiento en la API y luego refresca la sesión (T-34). */
+  aceptarConsentimiento: () => Promise<void>
 }
 
 export const ContextoSesion = createContext<EstadoSesion | null>(null)

@@ -2,7 +2,7 @@ import { useId, useRef, useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { mensajeErrorInicioSesion } from '../autenticacion/mensajesInicioSesion.ts'
 import { BOTON_PRIMARIO } from '../componentes/ui/estilos.ts'
-import type { EstadoRedireccion } from '../rutas/RutaProtegida.tsx'
+import { destinoSeguro } from '../rutas/redireccion.ts'
 import { useEstadoSesion } from '../sesion/contextoSesion.ts'
 
 type Campo = 'correo' | 'contrasena'
@@ -14,12 +14,6 @@ const claseCampo = (conError: boolean) =>
       ? 'border-red-500 focus:ring-red-200'
       : 'border-slate-300 focus:border-marca-500 focus:ring-marca-200'
   }`
-
-/** Solo se vuelve a rutas internas de la app, nunca a otra dirección. */
-function destinoSeguro(estado: unknown): string {
-  const desde = (estado as EstadoRedireccion | null)?.desde
-  return desde?.startsWith('/app') ? desde : '/app'
-}
 
 export function PaginaIniciarSesion() {
   const { usuario, iniciarSesion } = useEstadoSesion()

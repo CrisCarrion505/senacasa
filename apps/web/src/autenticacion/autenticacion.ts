@@ -21,4 +21,6 @@ export interface ServicioAutenticacion {
   /** Devuelve null si no hay sesión (la API responde 401). */
   obtenerUsuarioActual(): Promise<UsuarioSesion | null>
   cerrarSesion(): Promise<void>
+  /** Guarda que la familia aceptó el consentimiento informado (HU-03). Solo rol familiar. */
+  aceptarConsentimiento(): Promise<UsuarioSesion>
 }

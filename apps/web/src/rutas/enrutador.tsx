@@ -1,9 +1,11 @@
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { LayoutApp } from '../componentes/layout/LayoutApp.tsx'
+import { LayoutConsentimiento } from '../componentes/layout/LayoutConsentimiento.tsx'
 import { LayoutPublico } from '../componentes/layout/LayoutPublico.tsx'
 import { PaginaCuentas } from '../paginas/admin/PaginaCuentas.tsx'
 import { PaginaGrupos } from '../paginas/admin/PaginaGrupos.tsx'
 import { PaginaSenas } from '../paginas/admin/PaginaSenas.tsx'
+import { PaginaConsentimiento } from '../paginas/PaginaConsentimiento.tsx'
 import { PaginaEnConstruccion } from '../paginas/PaginaEnConstruccion.tsx'
 import { PaginaError } from '../paginas/PaginaError.tsx'
 import { PaginaInicio } from '../paginas/PaginaInicio.tsx'
@@ -20,6 +22,18 @@ export const rutas: RouteObject[] = [
       { path: '/', element: <PaginaInicio /> },
       { path: '/iniciar-sesion', element: <PaginaIniciarSesion /> },
     ],
+  },
+  {
+    // Consentimiento informado (T-34): fuera de LayoutApp para no mostrar el menú lateral.
+    // El guardia solo deja entrar a una familia que todavía no lo aceptó.
+    path: '/app/consentimiento',
+    element: (
+      <RutaProtegida>
+        <LayoutConsentimiento />
+      </RutaProtegida>
+    ),
+    errorElement: <PaginaError />,
+    children: [{ index: true, element: <PaginaConsentimiento /> }],
   },
   {
     path: '/app',

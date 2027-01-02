@@ -1,27 +1,15 @@
 import { useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router'
-import { useEstadoSesion, useSesion } from '../../sesion/contextoSesion.ts'
+import { NavLink, Outlet } from 'react-router'
+import { useSesion } from '../../sesion/contextoSesion.ts'
 import { MENU_POR_ROL, NOMBRE_ROL } from '../../sesion/roles.ts'
+import { useCerrarSesion } from '../../sesion/useCerrarSesion.ts'
 import { Logo } from './Logo.tsx'
 
 export function LayoutApp() {
   const { nombre, rol } = useSesion()
-  const { cerrarSesion } = useEstadoSesion()
-  const navegar = useNavigate()
+  const { salir, cerrando } = useCerrarSesion()
   const [menuAbierto, setMenuAbierto] = useState(false)
-  const [cerrando, setCerrando] = useState(false)
   const opciones = MENU_POR_ROL[rol]
-
-  async function salir() {
-    setCerrando(true)
-    setMenuAbierto(false)
-    try {
-      await cerrarSesion()
-    } catch {
-      // Si falla la red, cerrarSesion ya limpió la sesión en este navegador.
-    }
-    navegar('/iniciar-sesion', { replace: true })
-  }
 
   return (
     <div className="min-h-screen md:grid md:grid-cols-[16rem_1fr]">
@@ -56,7 +44,10 @@ export function LayoutApp() {
           <div className="mt-4 border-t border-slate-200 pt-4">
             <button
               type="button"
-              onClick={salir}
+              onClick={() => {
+                setMenuAbierto(false)
+                void salir()
+              }}
               disabled={cerrando}
               className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left font-semibold text-slate-600 hover:bg-slate-100 disabled:cursor-wait disabled:opacity-60"
             >

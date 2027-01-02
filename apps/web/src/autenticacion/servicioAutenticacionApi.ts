@@ -5,7 +5,8 @@ const CABECERAS_JSON = { 'Content-Type': 'application/json' }
 
 /**
  * Servicio de autenticación que llama a la API (T-28, SCRUM-81).
- * Rutas: POST /login, GET /me y POST /logout. La sesión viaja en la cookie httpOnly.
+ * Rutas: POST /login, GET /me, POST /logout y POST /consentimiento (T-33).
+ * La sesión viaja en la cookie httpOnly.
  */
 export function crearServicioAutenticacionApi(
   urlBase = '/api/auth',
@@ -33,5 +34,7 @@ export function crearServicioAutenticacionApi(
     async cerrarSesion() {
       await pedir('/logout', { method: 'POST' })
     },
+
+    aceptarConsentimiento: () => pedir<UsuarioSesion>('/consentimiento', { method: 'POST' }),
   }
 }

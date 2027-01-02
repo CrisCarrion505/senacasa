@@ -2,7 +2,11 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { UsuarioSesion } from '../autenticacion/autenticacion.ts'
-import { servicioAutenticacionFalso, usuarioDePrueba } from '../pruebas/sesionDePrueba.ts'
+import {
+  familiaSinConsentimiento,
+  servicioAutenticacionFalso,
+  usuarioDePrueba,
+} from '../pruebas/sesionDePrueba.ts'
 import { ProveedorSesion } from '../sesion/ProveedorSesion.tsx'
 import { rutas } from './enrutador.tsx'
 
@@ -77,6 +81,64 @@ describe('rutas protegidas', () => {
     expect(within(barra).getByText('Familiar')).toBeInTheDocument()
     expect(screen.queryByLabelText(/ver como/i)).not.toBeInTheDocument()
   })
+})
+
+describe('consentimiento informado en el primer ingreso', () => {
+  const tituloConsentimiento = { level: 1, name: 'Antes de empezar, cuidemos tus datos' }
+
+  it('una familia sin aceptar va al consentimiento desde cualquier ruta de /app', async () => {
+    const { enrutador } = mostrarApp('/app/logros?vista=semana', familiaSinConsentimiento())
+
+    expect(await screen.findByRole('heading', tituloConsentimiento)).toBeInTheDocument()
+    expect(enrutador.state.location.pathname).toBe('/app/consentimiento')
+    expect(enrutador.state.location.state).toEqual({ desde: '/app/logros?vista=semana' })
+    expect(screen.queryByRole('navigation', { name: 'Menú principal' })).not.toBeInTheDocument()
+  })
+
+  it('tampoco puede abrir las pantallas de administración antes de aceptar', async () => {
+    mostrarApp('/app/admin/cuentas', familiaSinConsentimiento())
+
+    expect(await screen.findByRole('heading', tituloConsentimiento)).toBeInTheDocument()
+  })
+
+  it('después de aceptar entra a la ruta que quería abrir', async () => {
+    const { servicio, enrutador } = mostrarApp('/app/logros', familiaSinConsentimiento())
+    await screen.findByRole('heading', tituloConsentimiento)
+    const acepto = { ...usuarioDePrueba('familiar'), consentimientoAceptadoEn: '2027-01-02' }
+    servicio.aceptarConsentimiento.mockResolvedValue(acepto)
+    servicio.obtenerUsuarioActual.mockResolvedValue(acepto)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Acepto y quiero continuar' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Pantalla en construcción' }),
+    ).toBeInTheDocument()
+    expect(enrutador.state.location.pathname).toBe('/app/logros')
+  })
+
+  it('una familia que ya aceptó no vuelve a verlo: /app/consentimiento la lleva a /app', async () => {
+    const { enrutador } = mostrarApp(
+      '/app/consentimiento',
+      usuarioDePrueba('familiar', 'María Toapanta'),
+    )
+
+    expect(
+      await screen.findByRole('heading', { name: '¡Hola, María Toapanta!' }),
+    ).toBeInTheDocument()
+    expect(enrutador.state.location.pathname).toBe('/app')
+  })
+
+  it.each(['administrador', 'docente'] as const)(
+    '%s nunca ve el consentimiento, aunque la API marcara que falta',
+    async (rol) => {
+      const usuario = { ...usuarioDePrueba(rol, 'Lucía'), debeAceptarConsentimiento: true }
+      const { enrutador } = mostrarApp('/app/consentimiento/', usuario)
+
+      expect(await screen.findByRole('heading', { name: '¡Hola, Lucía!' })).toBeInTheDocument()
+      expect(enrutador.state.location.pathname).toBe('/app')
+      expect(screen.queryByRole('heading', tituloConsentimiento)).not.toBeInTheDocument()
+    },
+  )
 })
 
 describe('cerrar sesión', () => {

@@ -66,9 +66,15 @@ export function ProveedorSesion({
     }
   }, [servicio])
 
+  const aceptarConsentimiento = useCallback(async () => {
+    // Si falla, el error llega a la pantalla de consentimiento para mostrarlo.
+    await servicio.aceptarConsentimiento()
+    await refrescar()
+  }, [servicio, refrescar])
+
   const estado = useMemo<EstadoSesion>(
-    () => ({ usuario, iniciarSesion, cerrarSesion, refrescar }),
-    [usuario, iniciarSesion, cerrarSesion, refrescar],
+    () => ({ usuario, iniciarSesion, cerrarSesion, refrescar, aceptarConsentimiento }),
+    [usuario, iniciarSesion, cerrarSesion, refrescar, aceptarConsentimiento],
   )
 
   if (cargando) return <PantallaCargando />

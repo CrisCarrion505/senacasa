@@ -15,6 +15,11 @@ export function usuarioDePrueba(rol: Rol = 'administrador', nombre = 'Prueba'): 
   }
 }
 
+/** Familia que todavía no aceptó el consentimiento informado. */
+export function familiaSinConsentimiento(nombre = 'María Toapanta'): UsuarioSesion {
+  return { ...usuarioDePrueba('familiar', nombre), debeAceptarConsentimiento: true }
+}
+
 /** Valor para <ContextoSesion value={...}> en pruebas de páginas sueltas. */
 export function estadoSesionDePrueba(rol: Rol = 'administrador'): EstadoSesion {
   return {
@@ -22,6 +27,7 @@ export function estadoSesionDePrueba(rol: Rol = 'administrador'): EstadoSesion {
     iniciarSesion: vi.fn(),
     cerrarSesion: vi.fn(async () => {}),
     refrescar: vi.fn(async () => {}),
+    aceptarConsentimiento: vi.fn(async () => {}),
   }
 }
 
@@ -33,5 +39,6 @@ export function servicioAutenticacionFalso(usuarioActual: UsuarioSesion | null =
       async () => usuarioActual,
     ),
     cerrarSesion: vi.fn<ServicioAutenticacion['cerrarSesion']>(async () => {}),
+    aceptarConsentimiento: vi.fn<ServicioAutenticacion['aceptarConsentimiento']>(),
   } satisfies ServicioAutenticacion
 }

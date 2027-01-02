@@ -71,6 +71,15 @@ describe('servicio de autenticación de la API', () => {
     expect(fetchFalso).toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' })
   })
 
+  it('acepta el consentimiento con POST /api/auth/consentimiento', async () => {
+    const actualizado = { ...USUARIO, rol: 'familiar', debeAceptarConsentimiento: false }
+    const fetchFalso = vi.fn(async () => respuestaJson(actualizado))
+    const servicio = crearServicioAutenticacionApi('/api/auth', fetchFalso)
+
+    expect(await servicio.aceptarConsentimiento()).toEqual(actualizado)
+    expect(fetchFalso).toHaveBeenCalledWith('/api/auth/consentimiento', { method: 'POST' })
+  })
+
   it('en un 429 lee los segundos de Retry-After', async () => {
     const servicio = crearServicioAutenticacionApi(
       '/api/auth',

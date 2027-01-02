@@ -1,12 +1,9 @@
 import type { ReactNode } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router'
+import type { UsuarioSesion } from '../autenticacion/autenticacion.ts'
 import { useEstadoSesion } from '../sesion/contextoSesion.ts'
 import type { Rol } from '../sesion/roles.ts'
-
-/** Lo que guarda el guardia para volver a la página que la persona quería abrir. */
-export interface EstadoRedireccion {
-  desde?: string
-}
+import { destinoSeguro, recordarRuta, RUTA_CONSENTIMIENTO } from './redireccion.ts'
 
 interface PropsRutaProtegida {
   /** Roles que pueden entrar; si no se indica, basta con tener sesión. */
@@ -15,23 +12,36 @@ interface PropsRutaProtegida {
   children?: ReactNode
 }
 
+/** Solo las familias aceptan el consentimiento informado (HU-03). */
+function debeAceptarConsentimiento(usuario: UsuarioSesion): boolean {
+  return usuario.rol === 'familiar' && usuario.debeAceptarConsentimiento
+}
+
 /**
- * Guardia de rutas: sin sesión manda a /iniciar-sesion recordando a dónde iba;
- * con sesión pero sin el rol, muestra "No tienes permiso".
+ * Guardia de rutas:
+ * - sin sesión, manda a /iniciar-sesion recordando a dónde iba;
+ * - una familia que no aceptó el consentimiento solo puede estar en /app/consentimiento;
+ * - quien ya aceptó (o no es familia) no vuelve a ver el consentimiento;
+ * - con sesión pero sin el rol, muestra "No tienes permiso".
  */
 export function RutaProtegida({ roles, children }: PropsRutaProtegida) {
   const { usuario } = useEstadoSesion()
   const ubicacion = useLocation()
 
   if (!usuario) {
-    const estado: EstadoRedireccion = {
-      desde: `${ubicacion.pathname}${ubicacion.search}${ubicacion.hash}`,
-    }
-    return <Navigate to="/iniciar-sesion" replace state={estado} />
+    return <Navigate to="/iniciar-sesion" replace state={recordarRuta(ubicacion)} />
   }
 
-  // TODO(T-34): si usuario.debeAceptarConsentimiento es true, redirigir aquí a la pantalla
-  // de consentimiento (salvo que ya se esté en ella) antes de mostrar cualquier página de /app.
+  // Sin la barra final, para que /app/consentimiento/ cuente como la misma pantalla.
+  const enConsentimiento = ubicacion.pathname.replace(/\/+$/, '') === RUTA_CONSENTIMIENTO
+  if (debeAceptarConsentimiento(usuario)) {
+    if (!enConsentimiento) {
+      return <Navigate to={RUTA_CONSENTIMIENTO} replace state={recordarRuta(ubicacion)} />
+    }
+  } else if (enConsentimiento) {
+    // Al aceptar, la sesión se refresca y aquí se vuelve a la ruta que quería abrir.
+    return <Navigate to={destinoSeguro(ubicacion.state)} replace />
+  }
 
   if (roles && !roles.includes(usuario.rol)) {
     return <SinPermiso />
