@@ -35,7 +35,8 @@ model Usuario {
   consentimientoAceptadoEn DateTime? @map("consentimiento_aceptado_en")
   creadoEn                 DateTime  @default(now()) @map("creado_en")
   actualizadoEn            DateTime  @updatedAt @map("actualizado_en")
-  sesiones         Sesion[]
+  sesiones                 Sesion[]
+  perfiles                 Perfil[]
 
   @@map("usuarios")
 }
@@ -63,4 +64,22 @@ model BloqueoLogin {
 
   @@index([bloqueadoHasta])
   @@map("bloqueos_login")
+}
+
+/// Perfil individual dentro de una cuenta familiar (HU-04 / T-35).
+/// Solo guarda apodo y avatar (sin nombres reales, edad ni datos de salud).
+model Perfil {
+  id               String   @id @default(uuid()) @db.Uuid
+  usuarioId        String   @map("usuario_id") @db.Uuid
+  usuario          Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  apodo            String   @db.VarChar(30)
+  /// Apodo normalizado (minúsculas sin tildes) para unicidad por cuenta.
+  apodoNormalizado String   @map("apodo_normalizado") @db.VarChar(30)
+  avatar           String   @db.VarChar(50)
+  creadoEn         DateTime @default(now()) @map("creado_en")
+  actualizadoEn    DateTime @updatedAt @map("actualizado_en")
+
+  @@unique([usuarioId, apodoNormalizado])
+  @@index([usuarioId])
+  @@map("perfiles")
 }
