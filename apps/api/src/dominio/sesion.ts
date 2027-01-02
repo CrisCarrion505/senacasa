@@ -3,12 +3,14 @@ import { CuentaPersistida, RepositorioCuenta, RolCuenta } from "./cuenta.js";
 export const DURACION_SESION_HORAS = 8;
 export const DURACION_SESION_MS = DURACION_SESION_HORAS * 60 * 60 * 1000;
 
-/** Datos mínimos de sesión expuestos por /api/auth/login y /api/auth/me. */
+/** Datos mínimos de sesión expuestos por /api/auth/login, /api/auth/me y /api/auth/consentimiento. */
 export interface UsuarioAutenticado {
   id: string;
   nombre: string;
   rol: RolCuenta;
   debeCambiarClave: boolean;
+  consentimientoAceptadoEn: string | null;
+  debeAceptarConsentimiento: boolean;
 }
 
 /** Modelo interno de sesión persistida (solo guarda el hash del token). */
@@ -24,6 +26,12 @@ export interface SesionPersistida {
 export type LectorCuentaAutenticacion = Pick<
   RepositorioCuenta,
   "obtenerPorCorreo" | "obtenerPorId"
+>;
+
+/** Puerto segregado (ISP): la aceptación de consentimiento lee y actualiza la cuenta. */
+export type RepositorioConsentimientoUsuario = Pick<
+  RepositorioCuenta,
+  "obtenerPorId" | "actualizar"
 >;
 
 /** Puerto de persistencia de sesiones (DIP / Repository). */
@@ -76,6 +84,13 @@ export class SesionNoValidaError extends Error {
   }
 }
 
+/** Solo las cuentas con rol familiar deben aceptar el consentimiento en su primer ingreso. */
+export function debeAceptarConsentimientoCuenta(
+  cuenta: Pick<CuentaPersistida, "rol" | "consentimientoAceptadoEn">
+): boolean {
+  return cuenta.rol === "familiar" && cuenta.consentimientoAceptadoEn === null;
+}
+
 export function aUsuarioAutenticado(
   cuenta: CuentaPersistida
 ): UsuarioAutenticado {
@@ -83,7 +98,9 @@ export function aUsuarioAutenticado(
     id: cuenta.id,
     nombre: cuenta.nombre,
     rol: cuenta.rol,
-    debeCambiarClave: cuenta.debeCambiarClave
+    debeCambiarClave: cuenta.debeCambiarClave,
+    consentimientoAceptadoEn: cuenta.consentimientoAceptadoEn,
+    debeAceptarConsentimiento: debeAceptarConsentimientoCuenta(cuenta)
   };
 }
 

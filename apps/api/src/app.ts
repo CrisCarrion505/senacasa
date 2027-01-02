@@ -1,5 +1,6 @@
 import express, { Express } from "express";
 import { AutenticacionServicio } from "./aplicacion/autenticacionServicio.js";
+import { ConsentimientoServicio } from "./aplicacion/consentimientoServicio.js";
 import { ControladorBloqueoLogin } from "./aplicacion/controladorBloqueoLogin.js";
 import { CuentaServicio } from "./aplicacion/cuentaServicio.js";
 import { GrupoServicio } from "./aplicacion/grupoServicio.js";
@@ -64,7 +65,16 @@ export function crearApp(
   );
   const { requiereRol } = crearMiddlewareAutorizacion(autenticacionServicio);
 
-  app.use("/api/auth", crearRutasAuth(autenticacionServicio));
+  const consentimientoServicio = new ConsentimientoServicio(repositorioCuenta);
+  app.use(
+    "/api/auth",
+    crearRutasAuth(autenticacionServicio, {
+      consentimiento: {
+        servicio: consentimientoServicio,
+        requiereRolFamiliar: requiereRol("familiar")
+      }
+    })
+  );
 
   const grupoServicio = new GrupoServicio(repositorioGrupo);
   app.use(

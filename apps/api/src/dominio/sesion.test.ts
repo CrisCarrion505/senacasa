@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { crearEntidadCuenta } from "./cuenta.js";
+import { aceptarConsentimientoCuenta, crearEntidadCuenta } from "./cuenta.js";
 import { generarTokenSesion, hashearTokenSesion } from "./seguridadSesion.js";
 import {
   aUsuarioAutenticado,
   crearEntidadSesion,
+  debeAceptarConsentimientoCuenta,
   DURACION_SESION_HORAS,
   DURACION_SESION_MS,
   ErrorDominioSesion,
@@ -46,23 +47,46 @@ describe("dominio/sesion", () => {
     ).toBe(true);
   });
 
-  it("proyecta únicamente id, nombre, rol y debeCambiarClave en UsuarioAutenticado", () => {
-    const cuenta = crearEntidadCuenta(
+  it("proyecta datos de sesión e indica debeAceptarConsentimiento solo para familia sin aceptar", () => {
+    const docente = crearEntidadCuenta(
       "u-1",
       { nombre: "Ana Pérez", correo: "ana@ejemplo.com", rol: "docente" },
       "scrypt$sal$hash"
     );
 
-    const usuario = aUsuarioAutenticado(cuenta);
-
-    expect(usuario).toEqual({
+    const usuarioDocente = aUsuarioAutenticado(docente);
+    expect(usuarioDocente).toEqual({
       id: "u-1",
       nombre: "Ana Pérez",
       rol: "docente",
-      debeCambiarClave: true
+      debeCambiarClave: true,
+      consentimientoAceptadoEn: null,
+      debeAceptarConsentimiento: false
     });
-    expect(usuario).not.toHaveProperty("contrasenaHash");
-    expect(usuario).not.toHaveProperty("correo");
+    expect(usuarioDocente).not.toHaveProperty("contrasenaHash");
+    expect(usuarioDocente).not.toHaveProperty("correo");
+
+    const familiarSinAceptar = crearEntidadCuenta(
+      "u-2",
+      { nombre: "Luis", correo: "luis@ejemplo.com", rol: "familiar" },
+      "scrypt$sal$hash"
+    );
+    expect(debeAceptarConsentimientoCuenta(familiarSinAceptar)).toBe(true);
+    expect(aUsuarioAutenticado(familiarSinAceptar)).toMatchObject({
+      rol: "familiar",
+      consentimientoAceptadoEn: null,
+      debeAceptarConsentimiento: true
+    });
+
+    const familiarAceptado = aceptarConsentimientoCuenta(
+      familiarSinAceptar,
+      new Date("2026-12-27T18:00:00.000Z")
+    );
+    expect(debeAceptarConsentimientoCuenta(familiarAceptado)).toBe(false);
+    expect(aUsuarioAutenticado(familiarAceptado)).toMatchObject({
+      consentimientoAceptadoEn: "2026-12-27T18:00:00.000Z",
+      debeAceptarConsentimiento: false
+    });
   });
 
   it("rechaza parámetros inválidos al crear una entidad de sesión", () => {

@@ -11,7 +11,9 @@ function crearUsuario(rol: UsuarioAutenticado["rol"]): UsuarioAutenticado {
     id: `u-${rol}`,
     nombre: `Usuario ${rol}`,
     rol,
-    debeCambiarClave: false
+    debeCambiarClave: false,
+    consentimientoAceptadoEn: null,
+    debeAceptarConsentimiento: rol === "familiar"
   };
 }
 

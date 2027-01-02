@@ -17,10 +17,11 @@ export interface Cuenta {
   actualizadoEn: string;
 }
 
-/** Modelo interno que incluye el hash de contraseña y si debe cambiarla. */
+/** Modelo interno que incluye el hash de contraseña, cambio de clave y consentimiento. */
 export interface CuentaPersistida extends Cuenta {
   contrasenaHash: string;
   debeCambiarClave: boolean;
+  consentimientoAceptadoEn: string | null;
 }
 
 export interface DatosCrearCuenta {
@@ -143,6 +144,7 @@ export function crearEntidadCuenta(
     activa: true,
     contrasenaHash: hashLimpio,
     debeCambiarClave: true,
+    consentimientoAceptadoEn: null,
     creadoEn: marcaTiempo,
     actualizadoEn: marcaTiempo
   };
@@ -195,6 +197,26 @@ export function restablecerClaveCuenta(
     contrasenaHash: hashLimpio,
     debeCambiarClave: true,
     actualizadoEn: ahora.toISOString()
+  };
+}
+
+/**
+ * Registra la aceptación del consentimiento informado (HU-03 / LOPDP).
+ * Es idempotente: si ya existe una fecha previa, se conserva sin sobrescribirla.
+ */
+export function aceptarConsentimientoCuenta(
+  cuenta: CuentaPersistida,
+  ahora: Date = new Date()
+): CuentaPersistida {
+  if (cuenta.consentimientoAceptadoEn !== null) {
+    return cuenta;
+  }
+
+  const marcaTiempo = ahora.toISOString();
+  return {
+    ...cuenta,
+    consentimientoAceptadoEn: marcaTiempo,
+    actualizadoEn: marcaTiempo
   };
 }
 

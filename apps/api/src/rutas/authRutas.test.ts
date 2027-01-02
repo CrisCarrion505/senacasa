@@ -108,7 +108,9 @@ describe("API HTTP /api/auth", () => {
       id,
       nombre: "María Quishpe",
       rol: "docente",
-      debeCambiarClave: true
+      debeCambiarClave: true,
+      consentimientoAceptadoEn: null,
+      debeAceptarConsentimiento: false
     });
     expect(usuarioLogin).not.toHaveProperty("contrasenaHash");
 
@@ -122,7 +124,9 @@ describe("API HTTP /api/auth", () => {
       id,
       nombre: "María Quishpe",
       rol: "docente",
-      debeCambiarClave: true
+      debeCambiarClave: true,
+      consentimientoAceptadoEn: null,
+      debeAceptarConsentimiento: false
     });
 
     const resLogout = await fetch(`${baseUrl}/api/auth/logout`, {
@@ -385,5 +389,85 @@ describe("API HTTP /api/auth", () => {
       })
     });
     expect(resLoginDesbloqueado.status).toBe(200);
+  });
+
+  it("permite a una familia aceptar el consentimiento en /api/auth/consentimiento y actualiza /me", async () => {
+    const resSinSesion = await fetch(`${baseUrl}/api/auth/consentimiento`, {
+      method: "POST"
+    });
+    expect(resSinSesion.status).toBe(401);
+
+    // Un administrador no debe aceptar consentimiento familiar
+    const resAdmin = await fetch(`${baseUrl}/api/auth/consentimiento`, {
+      method: "POST",
+      headers: { Cookie: cookieAdmin }
+    });
+    expect(resAdmin.status).toBe(403);
+
+    const { id, contrasenaTemporal } = await crearCuentaPrueba(
+      "Familia Consentimiento",
+      "familia.consentimiento@ueec.edu.ec",
+      "familiar"
+    );
+
+    const resLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        correo: "familia.consentimiento@ueec.edu.ec",
+        contrasena: contrasenaTemporal
+      })
+    });
+    expect(resLogin.status).toBe(200);
+    const cookieFamiliar = extraerCookieHeader(
+      resLogin.headers.get("set-cookie")
+    );
+    expect(await resLogin.json()).toMatchObject({
+      id,
+      rol: "familiar",
+      consentimientoAceptadoEn: null,
+      debeAceptarConsentimiento: true
+    });
+
+    const resMeAntes = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: { Cookie: cookieFamiliar }
+    });
+    expect(resMeAntes.status).toBe(200);
+    expect(await resMeAntes.json()).toMatchObject({
+      consentimientoAceptadoEn: null,
+      debeAceptarConsentimiento: true
+    });
+
+    const resAceptar = await fetch(`${baseUrl}/api/auth/consentimiento`, {
+      method: "POST",
+      headers: { Cookie: cookieFamiliar }
+    });
+    expect(resAceptar.status).toBe(200);
+    const usuarioAceptado = (await resAceptar.json()) as {
+      consentimientoAceptadoEn: string | null;
+      debeAceptarConsentimiento: boolean;
+    };
+    expect(usuarioAceptado.consentimientoAceptadoEn).toBeTruthy();
+    expect(usuarioAceptado.debeAceptarConsentimiento).toBe(false);
+
+    const resMeDespues = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: { Cookie: cookieFamiliar }
+    });
+    expect(resMeDespues.status).toBe(200);
+    expect(await resMeDespues.json()).toMatchObject({
+      consentimientoAceptadoEn: usuarioAceptado.consentimientoAceptadoEn,
+      debeAceptarConsentimiento: false
+    });
+
+    // Segunda aceptación conserva la fecha original
+    const resRepetir = await fetch(`${baseUrl}/api/auth/consentimiento`, {
+      method: "POST",
+      headers: { Cookie: cookieFamiliar }
+    });
+    expect(resRepetir.status).toBe(200);
+    expect(await resRepetir.json()).toMatchObject({
+      consentimientoAceptadoEn: usuarioAceptado.consentimientoAceptadoEn,
+      debeAceptarConsentimiento: false
+    });
   });
 });

@@ -18,7 +18,9 @@ describe("middlewareAuth (requiereRol y requiereAutenticacion)", () => {
         id: "u-admin",
         nombre: "Admin",
         rol: "administrador",
-        debeCambiarClave: false
+        debeCambiarClave: false,
+        consentimientoAceptadoEn: null,
+        debeAceptarConsentimiento: false
       }
     ],
     [
@@ -27,7 +29,9 @@ describe("middlewareAuth (requiereRol y requiereAutenticacion)", () => {
         id: "u-docente",
         nombre: "Docente",
         rol: "docente",
-        debeCambiarClave: false
+        debeCambiarClave: false,
+        consentimientoAceptadoEn: null,
+        debeAceptarConsentimiento: false
       }
     ],
     [
@@ -36,7 +40,9 @@ describe("middlewareAuth (requiereRol y requiereAutenticacion)", () => {
         id: "u-familiar",
         nombre: "Familiar",
         rol: "familiar",
-        debeCambiarClave: false
+        debeCambiarClave: false,
+        consentimientoAceptadoEn: null,
+        debeAceptarConsentimiento: true
       }
     ]
   ]);

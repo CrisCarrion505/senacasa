@@ -30,9 +30,11 @@ model Usuario {
   /// Una cuenta desactivada no puede iniciar sesión.
   activo           Boolean  @default(true)
   /// Obliga a cambiar la contraseña temporal en el siguiente inicio de sesión.
-  debeCambiarClave Boolean  @default(true) @map("debe_cambiar_clave")
-  creadoEn         DateTime @default(now()) @map("creado_en")
-  actualizadoEn    DateTime @updatedAt @map("actualizado_en")
+  debeCambiarClave         Boolean   @default(true) @map("debe_cambiar_clave")
+  /// Fecha en que una cuenta familiar aceptó el consentimiento informado (HU-03 / LOPDP).
+  consentimientoAceptadoEn DateTime? @map("consentimiento_aceptado_en")
+  creadoEn                 DateTime  @default(now()) @map("creado_en")
+  actualizadoEn            DateTime  @updatedAt @map("actualizado_en")
   sesiones         Sesion[]
 
   @@map("usuarios")
