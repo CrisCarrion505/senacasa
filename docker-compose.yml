@@ -30,6 +30,10 @@ services:
       NODE_ENV: production
       PORT: 3000
       DATABASE_URL: postgresql://${POSTGRES_USER:-senacasa}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-senacasa}?schema=public
+      VIDEOS_DIR: /app/videos
+    volumes:
+      # Videos de las señas (T-37)
+      - senacasa-videos:/app/videos
     expose:
       - "3000"
     depends_on:
@@ -65,3 +69,4 @@ networks:
 
 volumes:
   senacasa-db-data:
+  senacasa-videos:

@@ -31,7 +31,8 @@ COPY prisma ./prisma
 RUN npm ci --omit=dev --ignore-scripts
 
 COPY --from=builder /app/dist ./dist
-RUN chown -R node:node /app
+# Aquí se monta el volumen de los videos; hereda el dueño de esta carpeta
+RUN mkdir -p /app/videos && chown -R node:node /app
 
 USER node
 
