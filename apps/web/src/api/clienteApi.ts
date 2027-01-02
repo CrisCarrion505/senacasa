@@ -9,13 +9,28 @@ interface CuerpoError {
 export class ErrorApi extends Error {
   readonly estado: number
   readonly detalles: DetalleError[]
+  /** Segundos de la cabecera Retry-After (por ejemplo, en un 429), o null si no vino. */
+  readonly reintentarEnSegundos: number | null
 
-  constructor(mensaje: string, estado = 400, detalles: DetalleError[] = []) {
+  constructor(
+    mensaje: string,
+    estado = 400,
+    detalles: DetalleError[] = [],
+    reintentarEnSegundos: number | null = null,
+  ) {
     super(mensaje)
     this.name = 'ErrorApi'
     this.estado = estado
     this.detalles = detalles
+    this.reintentarEnSegundos = reintentarEnSegundos
   }
+}
+
+/** Lee Retry-After cuando viene en segundos; la API no usa el formato de fecha. */
+function leerReintentarEn(respuesta: Response): number | null {
+  const valor = respuesta.headers.get('Retry-After')?.trim()
+  if (!valor || !/^\d+$/.test(valor)) return null
+  return Number(valor)
 }
 
 /**
@@ -37,7 +52,12 @@ export function crearClienteApi(
     const cuerpo: unknown = await respuesta.json().catch(() => null)
     if (!respuesta.ok) {
       const { error, detalles } = (cuerpo ?? {}) as CuerpoError
-      throw new ErrorApi(error ?? 'Error del servidor', respuesta.status, detalles ?? [])
+      throw new ErrorApi(
+        error ?? 'Error del servidor',
+        respuesta.status,
+        detalles ?? [],
+        leerReintentarEn(respuesta),
+      )
     }
     return cuerpo as T
   }

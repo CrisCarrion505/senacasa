@@ -73,6 +73,29 @@ senacasa/
    docker compose down
    ```
 
+### Crear el primer administrador
+
+Las rutas de administración exigen iniciar sesión como administrador, así que en una base vacía hay que crear la primera cuenta con el seed. Con los contenedores levantados:
+
+```powershell
+# PowerShell: la clave se escribe sin que quede en el historial
+$env:ADMIN_CLAVE = Read-Host "Clave del administrador (mínimo 12 caracteres)"
+docker compose exec -e ADMIN_NOMBRE="Administración UEEC" -e ADMIN_CORREO="admin@tu-dominio.ec" -e ADMIN_CLAVE="$env:ADMIN_CLAVE" api node dist/scripts/crearAdministrador.js
+Remove-Item Env:ADMIN_CLAVE
+```
+
+```bash
+# Git Bash
+read -rsp "Clave del administrador (mínimo 12 caracteres): " ADMIN_CLAVE; echo
+docker compose exec -e ADMIN_NOMBRE="Administración UEEC" -e ADMIN_CORREO="admin@tu-dominio.ec" -e ADMIN_CLAVE="$ADMIN_CLAVE" api node dist/scripts/crearAdministrador.js
+unset ADMIN_CLAVE
+```
+
+- Es seguro ejecutarlo más de una vez: si ya existe una cuenta con ese correo, no la modifica y avisa que ya existe.
+- Termina con error y un mensaje claro si falta una variable, si el correo no es válido o si la clave tiene menos de 12 caracteres.
+- La clave nunca se muestra en la consola. El administrador creado no tiene que cambiarla al entrar.
+- Fuera de Docker, define las tres variables en `apps/api/.env` y ejecuta `npm run db:seed:dev`.
+
 ---
 
 ## Instalación y ejecución local (desarrollo)
@@ -105,6 +128,8 @@ npm start               # Ejecuta el build compilado
 npm run db:migrate      # Crea una migración nueva tras cambiar prisma/schema.prisma
 npm run db:deploy       # Aplica las migraciones pendientes
 npm run db:studio       # Abre Prisma Studio para ver los datos
+npm run db:seed:dev     # Crea el primer administrador (variables ADMIN_* en .env)
+npm run db:seed         # Lo mismo, con el build compilado (dist/)
 ```
 
 ### 3. Frontend (`apps/web`)

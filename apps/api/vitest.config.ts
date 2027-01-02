@@ -1,7 +1,10 @@
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
+    // dist/ tiene las pruebas compiladas por `npm run build`; sin esto se ejecutan dos veces.
+    exclude: [...configDefaults.exclude, "dist/**"],
+
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],

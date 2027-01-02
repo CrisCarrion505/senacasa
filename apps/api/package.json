@@ -15,7 +15,9 @@
     "test:coverage": "vitest run --coverage",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "db:seed": "node dist/scripts/crearAdministrador.js",
+    "db:seed:dev": "tsx src/scripts/crearAdministrador.ts"
   },
   "keywords": [],
   "author": "",
