@@ -9,8 +9,6 @@ import {
   LARGO_MAXIMO_DESCRIPCION_SENA,
   LARGO_MAXIMO_PALABRA,
   LARGO_MAXIMO_VALIDADOR,
-  mensajeLargoMaximo,
-  mensajeObligatorio,
   ordenarSenas,
   PalabraDuplicadaError,
   RepositorioSena,
@@ -18,24 +16,12 @@ import {
   SenaNoEncontradaError,
   validarSena
 } from "../dominio/sena.js";
-import { limpiarEspacios } from "../dominio/texto.js";
 import {
   RepositorioUnidad,
   UnidadNoEncontradaError
 } from "../dominio/unidad.js";
 import { validarVideoMp4 } from "../dominio/videoMp4.js";
-
-function esquemaTexto(sujeto: string, largoMaximo: number) {
-  return z
-    .string({ error: mensajeObligatorio(sujeto) })
-    .transform(limpiarEspacios)
-    .pipe(
-      z
-        .string()
-        .min(1, mensajeObligatorio(sujeto))
-        .max(largoMaximo, mensajeLargoMaximo(sujeto, largoMaximo))
-    );
-}
+import { esquemaTexto } from "./esquemas.js";
 
 export const esquemaRegistrarSena = z.object({
   palabra: esquemaTexto("La palabra", LARGO_MAXIMO_PALABRA),

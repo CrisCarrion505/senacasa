@@ -6,13 +6,23 @@ export const LARGO_MAXIMO_NOMBRE_UNIDAD = 100;
 export interface Unidad {
   id: string;
   nombre: string;
+  /** Posición entre las unidades, desde 1. */
+  orden: number;
   creadoEn: string;
   actualizadoEn: string;
 }
 
+/** Unidad por guardar: el orden lo asigna el repositorio. */
+export type UnidadNueva = Omit<Unidad, "orden">;
+
 /** Puerto de persistencia de unidades (DIP / Repository). */
 export interface RepositorioUnidad {
-  crear(unidad: Unidad): Promise<Unidad>;
+  /** Agrega la unidad al final. */
+  crear(unidad: UnidadNueva): Promise<Unidad>;
+  /** En su orden. */
+  listar(): Promise<Unidad[]>;
+  /** Numera las unidades desde 1, según la lista. */
+  reordenar(ids: string[]): Promise<void>;
   obtenerPorId(id: string): Promise<Unidad | null>;
 }
 
@@ -41,7 +51,7 @@ export function crearEntidadUnidad(
   id: string,
   rawNombre: string,
   ahora: Date = new Date()
-): Unidad {
+): UnidadNueva {
   const idLimpio = id.trim();
   if (!idLimpio) {
     throw new ErrorDominioUnidad("El id de la unidad es obligatorio");

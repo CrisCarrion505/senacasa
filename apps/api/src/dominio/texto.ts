@@ -10,3 +10,15 @@ export function limpiarEspacios(texto: string): string {
 export function normalizarConTildes(texto: string): string {
   return limpiarEspacios(texto).toLowerCase();
 }
+
+/** `sujeto` incluye el artículo: "La palabra", "El validador". */
+export function mensajeObligatorio(sujeto: string): string {
+  return `${sujeto} es ${sujeto.startsWith("El ") ? "obligatorio" : "obligatoria"}`;
+}
+
+export function mensajeLargoMaximo(
+  sujeto: string,
+  largoMaximo: number
+): string {
+  return `${sujeto} no puede superar los ${largoMaximo} caracteres`;
+}
