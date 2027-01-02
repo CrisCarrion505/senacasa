@@ -14,6 +14,7 @@ import { RepositorioSesionMemoria } from "./infraestructura/repositorioSesionMem
 import { crearRutasAuth } from "./rutas/authRutas.js";
 import { crearRutasCuentas } from "./rutas/cuentasRutas.js";
 import { crearRutasGrupos } from "./rutas/gruposRutas.js";
+import { crearMiddlewareAutorizacion } from "./rutas/middlewareAuth.js";
 
 /** Comprueba que la base de datos responde; lanza un error si no hay conexión. */
 export type VerificarBaseDatos = () => Promise<void>;
@@ -54,24 +55,34 @@ export function crearApp(
     }
   });
 
-  const grupoServicio = new GrupoServicio(repositorioGrupo);
-  app.use("/api/grupos", crearRutasGrupos(grupoServicio));
-
   const politicaBloqueo = new ControladorBloqueoLogin(repositorioBloqueoLogin);
-
-  const cuentaServicio = new CuentaServicio(repositorioCuenta, {
-    revocarSesionesDeUsuario: (usuarioId) =>
-      repositorioSesion.eliminarPorUsuarioId(usuarioId),
-    limpiarBloqueoPorCorreo: (correo) => politicaBloqueo.limpiar(correo)
-  });
-  app.use("/api/cuentas", crearRutasCuentas(cuentaServicio));
 
   const autenticacionServicio = new AutenticacionServicio(
     repositorioCuenta,
     repositorioSesion,
     { politicaBloqueo }
   );
+  const { requiereRol } = crearMiddlewareAutorizacion(autenticacionServicio);
+
   app.use("/api/auth", crearRutasAuth(autenticacionServicio));
+
+  const grupoServicio = new GrupoServicio(repositorioGrupo);
+  app.use(
+    "/api/grupos",
+    requiereRol("administrador"),
+    crearRutasGrupos(grupoServicio)
+  );
+
+  const cuentaServicio = new CuentaServicio(repositorioCuenta, {
+    revocarSesionesDeUsuario: (usuarioId) =>
+      repositorioSesion.eliminarPorUsuarioId(usuarioId),
+    limpiarBloqueoPorCorreo: (correo) => politicaBloqueo.limpiar(correo)
+  });
+  app.use(
+    "/api/cuentas",
+    requiereRol("administrador"),
+    crearRutasCuentas(cuentaServicio)
+  );
 
   return app;
 }

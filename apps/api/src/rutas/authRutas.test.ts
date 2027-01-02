@@ -1,7 +1,9 @@
 import { Server } from "node:http";
 import { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { CuentaServicio } from "../aplicacion/cuentaServicio.js";
 import { crearApp } from "../app.js";
+import { RepositorioCuentaMemoria } from "../infraestructura/repositorioCuentaMemoria.js";
 import { NOMBRE_COOKIE_SESION } from "./cookiesSesion.js";
 
 function extraerCookieHeader(setCookie: string | null): string {
@@ -14,9 +16,18 @@ function extraerCookieHeader(setCookie: string | null): string {
 describe("API HTTP /api/auth", () => {
   let server: Server;
   let baseUrl: string;
+  let cookieAdmin: string;
 
   beforeAll(async () => {
-    const app = crearApp();
+    const repoCuentas = new RepositorioCuentaMemoria();
+    const cuentaServicio = new CuentaServicio(repoCuentas);
+    const admin = await cuentaServicio.crearCuenta({
+      nombre: "Admin Auth",
+      correo: "admin.auth@ueec.edu.ec",
+      rol: "administrador"
+    });
+
+    const app = crearApp(undefined, undefined, repoCuentas);
     await new Promise<void>((resolve) => {
       server = app.listen(0, () => {
         const { port } = server.address() as AddressInfo;
@@ -24,6 +35,17 @@ describe("API HTTP /api/auth", () => {
         resolve();
       });
     });
+
+    const resLoginAdmin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        correo: "admin.auth@ueec.edu.ec",
+        contrasena: admin.contrasenaTemporal
+      })
+    });
+    expect(resLoginAdmin.status).toBe(200);
+    cookieAdmin = extraerCookieHeader(resLoginAdmin.headers.get("set-cookie"));
   });
 
   afterAll(async () => {
@@ -39,7 +61,10 @@ describe("API HTTP /api/auth", () => {
   ): Promise<{ id: string; contrasenaTemporal: string }> {
     const res = await fetch(`${baseUrl}/api/cuentas`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookieAdmin
+      },
       body: JSON.stringify({ nombre, correo, rol })
     });
     expect(res.status).toBe(201);
@@ -179,7 +204,10 @@ describe("API HTTP /api/auth", () => {
 
     const resDesactivar = await fetch(`${baseUrl}/api/cuentas/${id}/estado`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookieAdmin
+      },
       body: JSON.stringify({ activa: false })
     });
     expect(resDesactivar.status).toBe(200);
@@ -248,7 +276,10 @@ describe("API HTTP /api/auth", () => {
 
     const resRestablecer = await fetch(
       `${baseUrl}/api/cuentas/${id}/restablecer`,
-      { method: "POST" }
+      {
+        method: "POST",
+        headers: { Cookie: cookieAdmin }
+      }
     );
     expect(resRestablecer.status).toBe(200);
 
@@ -334,7 +365,10 @@ describe("API HTTP /api/auth", () => {
     // Si un administrador restablece la contraseña, el bloqueo se limpia.
     const resRestablecer = await fetch(
       `${baseUrl}/api/cuentas/${id}/restablecer`,
-      { method: "POST" }
+      {
+        method: "POST",
+        headers: { Cookie: cookieAdmin }
+      }
     );
     expect(resRestablecer.status).toBe(200);
     const { contrasenaTemporal: nuevaClave } =
